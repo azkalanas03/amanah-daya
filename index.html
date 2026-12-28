@@ -1,90 +1,1443 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#102b25"><meta name="description" content="Laboratorium virtual AMANAH-DAYA: modul catu daya dua jalur, verifikasi berbeban, dan cadangan energi layanan masjid."><title>AMANAH–DAYA | Wakaf energi yang terjaga</title>
-<link rel="stylesheet" href="./style.css"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
-<script defer src="./vendor/gsap.min.js"></script><script type="module" src="./app.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AMANAH-DAYA</title>
+<meta name="description" content="Paviliun interaktif AMANAH-DAYA: modul catu daya dua jalur yang menjaga penerangan dan audio masjid tetap mendapat listrik dari baterai surya wakaf.">
+<meta name="theme-color" content="#06342a">
+<meta property="og:title" content="AMANAH-DAYA">
+<meta property="og:description" content="Siang menitipkan cahaya, masjid menjaganya sampai malam.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2306342a'/%3E%3Cg fill='%23dcbf82'%3E%3Crect x='8' y='8' width='16' height='16'/%3E%3Crect x='8' y='8' width='16' height='16' transform='rotate(45 16 16)'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='4.5' fill='%2306342a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Readex+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --zamrud-tua:#06342a; --zamrud:#0c5a46; --zamrud-muda:#2fa67d; --seladon:#c4dccb;
+  --marmer:#edf3e9; --emas:#dcbf82; --emas-tua:#8a6a2c; --lapis:#7fa9ea; --bata:#e07a5f;
+  --judul:"El Messiri",Georgia,serif; --isi:"Readex Pro",system-ui,sans-serif;
+  --bar:64px;
+}
+*{box-sizing:border-box}
+html{background:var(--zamrud-tua);-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--marmer);font:400 16px/1.6 var(--isi);overflow-x:hidden}
+h1,h2,h3{font-family:var(--judul);font-weight:600;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(2.3rem,4.5vw,4.1rem);letter-spacing:-.012em}
+h2{font-size:clamp(1.65rem,2.5vw,2.35rem);letter-spacing:-.005em}
+h3{font-size:1.18rem}
+p{margin:0}
+a{color:inherit}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--emas);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+#gl{position:fixed;inset:0;width:100%;height:100%;height:100lvh;display:block}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.lab{position:absolute;left:0;top:0;white-space:nowrap;font-size:.8rem;font-weight:500;line-height:1.25;color:var(--marmer);
+  background:rgba(4,38,30,.86);padding:.28rem .6rem;border-radius:3px;opacity:0;will-change:transform;text-align:center}
+.lab::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:14px;background:var(--emas);opacity:.75}
+.lab.nostem::after{display:none}
+.lab b{font-weight:600;color:var(--emas)}
+.lab.mati{color:#ffd9cd;background:rgba(104,36,20,.92)}
+
+/* bilah atas */
+.bar{position:fixed;z-index:20;inset:0 0 auto 0;height:var(--bar);display:flex;align-items:center;gap:1.4rem;
+  padding:0 clamp(1rem,3vw,2.6rem);background:linear-gradient(rgba(4,38,30,.92),rgba(4,38,30,.62) 70%,rgba(4,38,30,0))}
+.brand{display:flex;align-items:center;gap:.6rem;text-decoration:none;font:700 1.12rem/1 var(--judul);margin-right:auto;white-space:nowrap}
+.brand svg{width:26px;height:26px;flex:none}
+.bar nav{display:flex;gap:1.15rem}
+.bar nav a{font-size:.88rem;text-decoration:none;padding:.5rem 0;border-bottom:2px solid transparent;opacity:.86}
+.bar nav a:hover{opacity:1}
+.bar nav a[aria-current]{border-color:var(--emas);opacity:1}
+#menuBtn{display:none}
+
+.btn{border:1px solid rgba(220,191,130,.55);background:rgba(6,52,42,.75);padding:.55rem .95rem;border-radius:9px;corner-shape:scoop;
+  cursor:pointer;font-size:.9rem;font-weight:500;line-height:1.25;min-height:42px;transition:background .15s,color .15s}
+.btn:hover{background:var(--zamrud)}
+.btn.utama,.btn[aria-pressed=true]{background:var(--emas);border-color:var(--emas);color:#0a2b22}
+.btn.utama:hover{background:#ead2a0}
+.btn.bahaya[aria-pressed=true]{background:var(--bata);border-color:var(--bata);color:#2a0d05}
+.btn:disabled{opacity:.45;cursor:default}
+
+body.dibukti .bar{background:rgba(5,46,37,.985)}
+
+/* ruang */
+.room{position:relative;z-index:2;display:grid;min-height:100vh;min-height:100svh;gap:1rem 1.6rem;pointer-events:none;
+  padding:calc(var(--bar) + .8rem) clamp(1rem,3vw,2.6rem) 1.6rem}
+.room>*{pointer-events:auto;min-width:0}
+.stage{grid-area:stage;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;outline-offset:-6px}
+.stage:active{cursor:grabbing}
+.stage.klik{cursor:pointer}
+.copy{grid-area:copy}
+.con{grid-area:con}
+.kiri{grid-template:"copy stage" auto "con stage" 1fr / minmax(340px,410px) 1fr;align-content:center}
+.kanan{grid-template:"stage copy" auto "stage con" 1fr / 1fr minmax(340px,410px);align-content:center}
+.lebar{grid-template:"copy stage" auto ". stage" 1fr "con con" auto / minmax(340px,430px) 1fr}
+.kiri .con,.kanan .con{align-self:start}
+#masjid::before{content:"";position:absolute;inset:0 auto 0 0;width:min(64%,900px);pointer-events:none;background:linear-gradient(90deg,rgba(3,38,31,.74),rgba(3,38,31,.42) 55%,transparent)}
+#masjid>*{position:relative}
+.pelat{border:18px solid transparent;border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath d='M20 .7H40A19.3 19.3 0 0 0 59.3 20V40A19.3 19.3 0 0 0 40 59.3H20A19.3 19.3 0 0 0 .7 40V20A19.3 19.3 0 0 0 20 .7Z' fill='%23052e25' fill-opacity='.93' stroke='%23dcbf82' stroke-opacity='.7' stroke-width='1.1'/%3E%3C/svg%3E") 20 fill / 18px;
+  padding:.3rem .5rem}
+.copy h2+p,.copy h1+p{margin-top:.75rem}
+.copy p+p{margin-top:.65rem}
+.copy p{max-width:62ch;font-size:.97rem}
+.con>*+*{margin-top:.85rem}
+#masjid .copy p{font-size:1.08rem;max-width:44ch}
+#masjid .copy{max-width:640px;text-shadow:0 1px 18px rgba(3,30,24,.55)}
+#masjid{grid-template-columns:minmax(340px,600px) 1fr}
+
+.geser{display:grid;gap:.15rem}
+.geser label{display:flex;justify-content:space-between;gap:1rem;font-size:.88rem;line-height:1.35}
+.geser output{font-weight:600;color:var(--emas);font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:0;background:none;cursor:pointer;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--emas) var(--p),rgba(196,220,203,.32) var(--p))}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:rgba(196,220,203,.32)}
+input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--emas)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-12px;border:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cg fill='%23dcbf82' stroke='%23052e25' stroke-width='1.2'%3E%3Cpath d='M14 1 17.8 4.8H23.2V10.2L27 14 23.2 17.8V23.2H17.8L14 27 10.2 23.2H4.8V17.8L1 14 4.8 10.2V4.8H10.2Z'/%3E%3C/g%3E%3Ccircle cx='14' cy='14' r='4' fill='%23052e25'/%3E%3C/svg%3E") center/contain no-repeat}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cg fill='%23dcbf82' stroke='%23052e25' stroke-width='1.2'%3E%3Cpath d='M14 1 17.8 4.8H23.2V10.2L27 14 23.2 17.8V23.2H17.8L14 27 10.2 23.2H4.8V17.8L1 14 4.8 10.2V4.8H10.2Z'/%3E%3C/g%3E%3Ccircle cx='14' cy='14' r='4' fill='%23052e25'/%3E%3C/svg%3E") center/contain no-repeat}
+.pilih{display:flex;flex-wrap:wrap;gap:.5rem}
+.baris{display:flex;flex-wrap:wrap;gap:.7rem 2rem;align-items:center}
+.dua{display:grid;grid-template-columns:1fr 1fr;gap:.3rem 1.3rem}
+.angka{display:flex;flex-wrap:wrap;gap:.5rem 2rem}
+.angka div{display:grid;line-height:1.3}
+.angka b{font:600 1.5rem/1.15 var(--judul);font-variant-numeric:tabular-nums}
+.angka span{font-size:.82rem;color:var(--seladon)}
+.con .btn{padding:.42rem .8rem;font-size:.86rem;min-height:38px}
+#serm .pilih,#perangkat .pilih{gap:.4rem}
+.status{font-size:.95rem;line-height:1.5;min-height:3em;border-left:0}
+.status strong{font-weight:600;color:var(--emas)}
+.status.buruk strong{color:#ffa88f}
+.asal{font-size:.8rem;line-height:1.5;color:var(--seladon);display:flex;gap:.55rem}
+.asal svg{flex:none;width:15px;height:15px;margin-top:.17rem}
+details{font-size:.88rem}
+summary{cursor:pointer;color:var(--emas);font-weight:500;padding:.25rem 0}
+details p{margin-top:.3rem;font-size:.88rem!important}
+
+#jamTeks{font:600 2.3rem/1 var(--judul);font-variant-numeric:tabular-nums;min-width:5.2ch}
+#masjid .con{display:grid;grid-template-columns:auto 1fr auto;gap:.6rem 1.8rem;align-items:center}
+#masjid .con>*{margin:0}
+#masjid .angka{grid-column:1/3}
+#masjid .asal{grid-column:1/-1}
+#masjid .pilih{justify-self:end}
+
+.urut{list-style:none;margin:0;padding:0;display:flex;gap:.35rem;flex-wrap:wrap}
+.urut li{font-size:.82rem;padding:.3rem .7rem;border-radius:3px;background:rgba(196,220,203,.12);color:var(--seladon);transition:background .2s,color .2s}
+.urut li.kini{background:var(--emas);color:#0a2b22;font-weight:600}
+.urut li.lewat{background:rgba(47,166,125,.45);color:#fff}
+.jalurwarna{display:flex;gap:1.1rem;flex-wrap:wrap;font-size:.83rem;color:var(--seladon)}
+.jalurwarna i{display:inline-block;width:22px;height:4px;border-radius:2px;margin-right:.45rem;vertical-align:middle}
+#gangguan .con,#banding .con{display:grid;grid-template-columns:minmax(300px,1.1fr) 1fr;gap:.8rem 2.2rem;align-items:start}
+#gangguan .con>*,#banding .con>*{margin:0;display:grid;gap:.75rem}
+#komponen{display:flex;flex-wrap:wrap;gap:.4rem}
+#komponen .btn{font-size:.82rem;padding:.35rem .7rem;min-height:36px}
+#kompTeks{min-height:6em}
+.vonis{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.vonis div{padding:.55rem .75rem;background:rgba(196,220,203,.1);border-radius:3px;font-size:.85rem;line-height:1.4;border-top:3px solid var(--zamrud-muda)}
+.vonis div.tolak{border-color:var(--bata)}
+.vonis b{display:block;font:600 1.4rem/1.2 var(--judul);font-variant-numeric:tabular-nums}
+.lajur{display:grid;gap:.5rem;font-size:.82rem}
+.lajur .rel{position:relative;height:18px;background:rgba(196,220,203,.13);border-radius:2px;overflow:hidden}
+.lajur .rel{display:grid;grid-template-columns:repeat(16,1fr);gap:1px}
+.lajur .rel i{background:rgba(196,220,203,.3);border-bottom:4px solid transparent}
+.lajur .rel i.pompa{border-color:var(--lapis)}
+.lajur .rel i.audio{background:var(--emas)}
+.lajur .rel i.isi{background:#a98f56}
+.lajur .rel i.gagal{background:var(--bata)}
+.lajur .rel u{position:absolute;top:0;bottom:0;width:2px;background:#fff}
+
+.alat{grid-area:stage;align-self:end;justify-self:end;display:flex;gap:.35rem;opacity:.85}
+.alat button{border:1px solid rgba(220,191,130,.45);background:rgba(4,38,30,.8);min-width:38px;height:38px;padding:0 .6rem;border-radius:3px;cursor:pointer;font-size:.85rem}
+.alat button:hover{background:var(--zamrud)}
+body.tanpa3d .stage,body.tanpa3d .room .con,body.tanpa3d #turBtn,body.tanpa3d #gl,body.tanpa3d .alat{display:none!important}
+body.tanpa3d .bar{background:rgba(5,46,37,.985)}
+body.tanpa3d .room{min-height:0;grid-template:"copy" auto/minmax(0,70ch);padding-block:2.2rem}
+body.tanpa3d #masjid{padding-top:calc(var(--bar) + 2rem)}
+
+/* pusat bukti */
+#bukti{position:relative;z-index:3;background:var(--marmer);color:#0b2f26;padding:clamp(4.5rem,9vw,7.5rem) clamp(1rem,5vw,4.5rem) 4rem;
+  --emas:#8a6a2c}
+#bukti::before{content:"";position:absolute;inset:0 0 auto 0;height:26px;transform:translateY(-99%);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='26' viewBox='0 0 52 26'%3E%3Cpath d='M0 26V22C12 20 23 12 26 0C29 12 40 20 52 22V26Z' fill='%23edf3e9'/%3E%3C/svg%3E") repeat-x bottom left/52px 26px}
+#bukti .isi{max-width:1180px;margin:auto}
+#bukti .kepala{max-width:68ch}
+#bukti h2{font-size:clamp(2rem,3.6vw,3.1rem)}
+#bukti .kepala p{margin-top:.9rem}
+#bukti .btn{background:transparent;border-color:#0c5a46;color:#0b2f26}
+#bukti .btn:hover{background:#d9e8dc}
+#bukti .btn[aria-pressed=true],#bukti .btn[aria-selected=true]{background:#0c5a46;color:#fff}
+.arsip{margin-top:2.4rem;border-top:2px solid #0c5a46;padding-top:1.2rem}
+.arsip .pilih+.pilih{margin-top:.7rem}
+.arsip .sub .btn{min-height:38px;font-size:.84rem;padding:.4rem .8rem}
+.arsipgrid{display:grid;grid-template-columns:1fr 320px;gap:1.2rem 2.4rem;margin-top:1.2rem;align-items:center}
+#titik{width:100%;height:370px;display:block}
+#titikTeks h3{font-size:1.5rem}
+#titikTeks p{margin-top:.6rem;font-size:.96rem}
+.beda{display:grid;grid-template-columns:1fr 1fr;gap:2.4rem 3.4rem;margin-top:4rem}
+.beda h3,.daftar h3{font-size:1.5rem;display:flex;gap:.6rem;align-items:center}
+.beda h3 svg{width:22px;height:22px;flex:none}
+.beda dl{margin:1rem 0 0}
+.beda dl div{display:grid;grid-template-columns:1fr auto;gap:.2rem 1.2rem;padding:.55rem 0;border-top:1px solid #b5cdbd;font-size:.93rem}
+.beda dt{line-height:1.45}
+.beda dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.batas{margin-top:4rem;display:grid;grid-template-columns:minmax(240px,1fr) 2fr;gap:1.4rem 3.4rem}
+.batas ul{margin:0;padding:0;list-style:none}
+.batas li{padding:.75rem 0;border-top:1px solid #b5cdbd;max-width:72ch}
+.daftar{margin-top:4rem;font-size:.9rem}
+.daftar ol{margin:1rem 0 0;padding:0;list-style:none;columns:2;column-gap:3.4rem}
+.daftar li{break-inside:avoid;padding:0 0 .85rem 1.4rem;text-indent:-1.4rem;overflow-wrap:anywhere;line-height:1.5}
+footer{margin-top:3.4rem;padding-top:1.2rem;border-top:2px solid #0c5a46;display:flex;flex-wrap:wrap;gap:.6rem 2rem;justify-content:space-between;font-size:.92rem}
+
+/* tur */
+#tur{position:fixed;z-index:30;left:50%;bottom:1rem;width:min(760px,calc(100% - 2rem));transform:translate(-50%,140%);transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s .45s;visibility:hidden}
+#tur.buka{transform:translate(-50%,0);transition:transform .45s cubic-bezier(.2,.8,.2,1);visibility:visible}
+#tur .dalam{display:grid;grid-template-columns:1fr auto;gap:.5rem 1.2rem;align-items:center}
+#turTeks{min-height:3.1em;line-height:1.5}
+#turRel{grid-column:1/-1;display:flex;gap:4px}
+#turRel span{height:4px;background:rgba(196,220,203,.25);position:relative;overflow:hidden}
+#turRel span i{position:absolute;inset:0;background:var(--emas);transform-origin:left;transform:scaleX(0)}
+body.tur .lebar .con,body.tur .kiri .con,body.tur .kanan .con{opacity:.001;pointer-events:none}
+body.tur .con{transition:opacity .3s}
+
+#muat{position:fixed;inset:0;z-index:50;background:var(--zamrud-tua);display:grid;place-content:center;justify-items:center;gap:1.2rem;text-align:center;padding:2rem;transition:opacity .7s,visibility 0s .7s}
+#muat svg{width:92px;height:92px}
+#muat svg g{transform-origin:50px 50px;animation:putar 9s linear infinite}
+#muat.usai{opacity:0;visibility:hidden}
+#muat p{max-width:44ch}
+@keyframes putar{to{transform:rotate(360deg)}}
+
+@media (max-width:1120px){
+  .bar nav{display:none}
+  #menuBtn{display:inline-flex;align-items:center}
+  .bar nav.buka{display:grid;position:absolute;top:var(--bar);right:0;left:0;background:rgba(5,46,37,.985);padding:.6rem 1.4rem 1.2rem;gap:0}
+  .bar nav.buka a{padding:.75rem 0;font-size:1rem;border-bottom:1px solid rgba(220,191,130,.25)}
+}
+@media (max-width:860px){
+  :root{--bar:56px}
+  body{font-size:15px}
+  .bar{gap:.6rem}
+  .bar .btn{min-height:38px;padding:.4rem .75rem;font-size:.82rem}
+  .room,.kiri,.kanan,.lebar,#masjid{grid-template:"copy" auto "stage" minmax(40vh,1fr) "con" auto / 100%;gap:.5rem;padding:calc(var(--bar) + .3rem) .7rem .7rem;align-content:stretch}
+  .room{min-height:max(100svh,620px)}
+  @supports (height:1svh){.room,.kiri,.kanan,.lebar,#masjid{grid-template-rows:auto minmax(40svh,1fr) auto}}
+  .bar{background:rgba(5,46,37,.985)}
+  .bar .btn{white-space:nowrap}
+  .con .pilih,.urut{flex-wrap:nowrap;overflow-x:auto;padding:2px;margin-inline:-2px;scrollbar-width:none}
+  .con .pilih .btn,.urut li{flex:none;white-space:nowrap}
+  #serm .pilih:has([data-s]),#perangkat #komponen{flex-wrap:wrap;overflow:visible}
+  .pelat{border-width:14px;border-image-width:14px;padding:.1rem .2rem}
+  .con>*+*{margin-top:.55rem}
+  .copy p{font-size:.92rem;line-height:1.55}
+  .lab{font-size:.68rem;padding:.18rem .42rem}
+  .lab.kecil{display:none}
+  .lab::after{height:9px}
+  .btn{padding:.45rem .7rem;font-size:.82rem;min-height:40px}
+  .status{font-size:.84rem;line-height:1.45;min-height:4.4em}
+  #kompTeks{min-height:7.3em}
+  .geser{gap:0} input[type=range]{height:28px}
+  .con .btn{min-height:36px;padding:.35rem .7rem;font-size:.8rem}
+  .asal{font-size:.72rem;line-height:1.38}
+  .angka{gap:.35rem 1.2rem}
+  .angka b{font-size:1.2rem}
+  .angka span{font-size:.74rem}
+  #masjid .con{grid-template-columns:auto 1fr;gap:.3rem .9rem}
+  #masjid .angka,#masjid .pilih{grid-column:1/-1;justify-self:start}
+  #masjid .pilih{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding:2px}
+  #masjid .copy{padding:.6rem .4rem 0}
+  #masjid::before{width:100%;inset:0 0 auto 0;height:60%;background:linear-gradient(rgba(3,38,31,.75),rgba(3,38,31,.35) 60%,transparent)}
+  .alat button{min-width:34px;height:34px}
+  #jamTeks{font-size:1.7rem}
+  #gangguan .con,#banding .con{grid-template-columns:1fr;gap:.55rem}
+  #gangguan .con>*,#banding .con>*{gap:.5rem}
+  .vonis div{font-size:.76rem;padding:.4rem .55rem}
+  .vonis b{font-size:1.15rem}
+  .arsipgrid,.beda,.batas{grid-template-columns:1fr}
+  .daftar ol{columns:1}
+  #titik{height:380px}
+  #tur{bottom:.6rem;width:calc(100% - 1.2rem)}
+  #turTeks{font-size:.9rem;min-height:4.5em}
+}
+@media (max-width:480px){ .brand span{font-size:.92rem} .brand{gap:.4rem} .brand svg{width:22px} .bar{padding-inline:.7rem} .bar .btn{font-size:.76rem;padding:.4rem .6rem} .dua{gap:.1rem .9rem} .geser label{font-size:.78rem;gap:.4rem} }
+@media (min-width:861px) and (max-height:760px){
+  .copy p{font-size:.9rem;line-height:1.5} .con>*+*{margin-top:.55rem} .btn{min-height:38px;padding:.42rem .8rem;font-size:.84rem}
+  h2{font-size:1.6rem} .angka b{font-size:1.25rem}
+}
+@media (prefers-reduced-motion:reduce){#muat svg g{animation:none}#tur,.con{transition:none!important}}
+</style>
 </head>
 <body>
-<a class="skip" href="#overview">Lewati navigasi</a>
-<header class="header"><a class="brand" href="#home"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>AMANAH<span class="gold">—</span>DAYA</span></a>
-<button class="mobile-menu" id="menuBtn" aria-expanded="false" aria-controls="nav">Menu <span>☰</span></button>
-<nav id="nav" aria-label="Navigasi modul"><a href="#overview">Konsep</a><a href="#pv">PLTS</a><a href="#device">DSRC</a><a href="#path">Jalur</a><a href="#lab">Uji beban</a><a href="#reserve">SERM</a><a href="#crisis">Simulasi</a><a href="#evidence">Bukti</a></nav><button class="nav-tour" data-tour>Tur 60 detik <span>↗</span></button></header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="bintang" viewBox="0 0 28 28"><path d="M14 1 17.8 4.8H23.2V10.2L27 14 23.2 17.8V23.2H17.8L14 27 10.2 23.2H4.8V17.8L1 14 4.8 10.2V4.8H10.2Z" fill="currentColor"/></symbol>
+  <symbol id="bintang-garis" viewBox="0 0 28 28"><path d="M14 2 17.5 5.5H22.5V10.5L26 14 22.5 17.5V22.5H17.5L14 26 10.5 22.5H5.5V17.5L2 14 5.5 10.5V5.5H10.5Z" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+</svg>
+
+<div id="muat" role="status">
+  <svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#dcbf82" stroke-width="1.6"><rect x="22" y="22" width="56" height="56"/><rect x="22" y="22" width="56" height="56" transform="rotate(45 50 50)"/><circle cx="50" cy="50" r="17"/></g></svg>
+  <p id="muatTeks">Menyiapkan paviliun 3D</p>
+</div>
+
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="labels" aria-hidden="true"></div>
+
+<header class="bar">
+  <a class="brand" href="#masjid"><svg style="color:#dcbf82" aria-hidden="true"><use href="#bintang"/></svg><span>AMANAH-DAYA</span></a>
+  <nav id="nav" aria-label="Bagian halaman">
+    <a href="#masjid">Masjid</a><a href="#foton">Foton</a><a href="#perangkat">Perangkat</a><a href="#gangguan">Gangguan</a><a href="#uji">Uji beban</a><a href="#serm">Timbangan</a><a href="#banding">Dua masjid</a><a href="#bukti">Bukti</a>
+  </nav>
+  <button class="btn" id="menuBtn" aria-expanded="false" aria-controls="nav">Menu</button>
+  <button class="btn utama" id="turBtn">Putar tur 60 detik</button>
+</header>
+
 <main>
-<section class="hero dark" id="home">
- <div class="hero-grid">
-  <div class="hero-copy"><div class="kicker"><span class="signal"></span> WAKAF ENERGI · TEKNOLOGI KEANDALAN</div><h1>Energi yang<br>menjaga <em>amanah.</em></h1><p class="hero-lead">Selama energi tersedia, layanan masjid layak diperjuangkan. AMANAH-DAYA mengevaluasi dua jalur catu daya melalui uji berbeban dan cadangan energi spesifik layanan.</p>
-   <div class="actions"><a class="btn primary" href="#overview">Jelajahi inovasi <span>↓</span></a><button class="btn outline" data-tour>Tur 60 detik <span>▷</span></button></div>
-   <div class="author"><span class="author-mark">AD</span><div><strong>Dinda Restu Lailya</strong><small>Universitas Islam Negeri Salatiga · MSE 2026/2027</small></div></div>
+<section class="room lebar" id="masjid">
+  <div class="copy">
+    <h1>Siang menitipkan cahaya, masjid menjaganya sampai malam</h1>
+    <p>AMANAH-DAYA adalah rancangan modul catu daya dua jalur. Tugasnya menjaga energi wakaf di baterai tetap sampai ke lampu dan pengeras suara, juga saat inverter tidak tersedia.</p>
   </div>
-  <div class="hero-stage">
-   <div class="scene hero-scene" id="scene-mosque" data-scene="mosque" aria-label="Model konseptual masjid, panel surya dan baterai dalam 3D"><div class="scene-label"><i class="live-dot"></i> MASJID VIRTUAL</div><div class="scene-fallback" aria-hidden="true"><span>Masjid · PLTS · baterai</span><div class="fallback-mosque"><b></b><i></i><i></i><i></i></div></div></div>
-   <div class="hero-hud"><div><span>Waktu virtual</span><strong id="hourVal">16:00</strong></div><div><span>Produksi PV model</span><strong id="heroPV">—</strong></div><div><span>Sumber layanan</span><strong id="heroMode">PLTS / baterai</strong></div></div>
-   <div class="hero-control"><label for="hour"><span>Geser waktu</span><span id="hourDesc">Sore</span></label><input id="hour" type="range" min="0" max="23.75" step=".25" value="16"><div class="range-labels"><span>00:00</span><span>12:00</span><span>23:45</span></div></div>
-   <div class="scene-hint">Tarik untuk orbit · cubit / gulir untuk zoom · PV 500 Wp ilustratif</div>
+  <div class="stage" tabindex="0" role="img" aria-label="Masjid 3D dengan panel surya. Geser untuk memutar, atau pakai tombol panah."></div>
+  <div class="con pelat">
+    <div id="jamTeks">16.48</div>
+    <div class="geser"><label class="sr" for="jam">Jam dalam sehari</label><input type="range" id="jam" min="0" max="24" step="0.05" value="16.8"></div>
+    <div class="pilih">
+      <button class="btn" id="putarHari" aria-pressed="false">Jalankan satu hari</button>
+      <button class="btn" data-jam="4.75">Subuh</button><button class="btn" data-jam="12.2">Zuhur</button><button class="btn" data-jam="17.7">Senja</button><button class="btn" data-jam="19.3">Isya</button>
+    </div>
+    <div class="angka" aria-live="off">
+      <div><b id="hPv">0 W</b><span>dari panel surya</span></div>
+      <div><b id="hBat">0%</b><span>isi baterai 2 kWh</span></div>
+      <div><b id="hBeban">0 W</b><span>dipakai layanan</span></div>
+    </div>
+    <p class="asal"><svg><use href="#bintang-garis"/></svg><span>Simulasi edukatif. PLTS 0,5 kW, baterai 2 kWh, dan urutan layanan empat jam mengikuti riset. Penempatannya pada pukul 18.00–22.00, cuaca cerah, dan rugi 10% adalah asumsi web. Maket tidak berskala.</span></p>
   </div>
- </div>
- <div class="hero-foot"><span>Integrasi Al-Qur’an, Sains, dan Teknologi di Era Modern</span><a href="#overview">Mulai dari prinsip amanah <span>↓</span></a></div>
 </section>
-<section id="overview" class="section light">
- <div class="shell intro"><div><div class="kicker">PRINSIP DAN MASALAH</div><h2>Manfaat wakaf tidak berhenti pada pemasangan panel.</h2></div><div><p class="lead">QS An-Nisa’ 4:58 mengarahkan pengelolaan amanah kepada pihak yang berhak menerima manfaat. Dalam konteks wakaf energi, manfaat itu hadir ketika penerangan dan audio masjid dapat digunakan saat diperlukan.</p><p>Satu jalur konversi AC dapat kehilangan kemampuan penyaluran meskipun baterai masih menyimpan energi. AMANAH-DAYA mengusulkan jalur DC alternatif untuk perangkat yang kompatibel, disertai verifikasi kelayakan dan cadangan energi.</p></div></div>
- <div class="shell mechanism"><div><span class="step-icon">I</span><h3>Verifikasi jalur</h3><p>Uji tegangan saat berbeban, bukan sekadar tanpa beban.</p></div><span class="mechanism-arrow">→</span><div><span class="step-icon">II</span><h3>Petakan cadangan</h3><p>Hitung energi dan daya yang diperlukan untuk paket layanan.</p></div><span class="mechanism-arrow">→</span><div><span class="step-icon">III</span><h3>Pilih jalur</h3><p>DSRC memilih jalur layak sebelum layanan berjalan.</p></div></div>
-</section>
-<section class="section deep" id="pv"><div class="shell">
- <div class="section-head"><div><div class="kicker">PLTS · MODEL EDUKASI</div><h2>Menangkap energi matahari.</h2></div><p>Sel fotovoltaik menyerap cahaya dan menghasilkan pembawa muatan. Pengaturan intensitas, sudut datang, dan suhu di bawah memperlihatkan perubahan estimasi daya DC.</p></div>
- <div class="laboratory visual-left">
-  <div class="visual-wrap"><div class="scene pv-scene" id="scene-pv" data-scene="pv" aria-label="Animasi foton, sel panel dan pembawa muatan"><div class="scene-label"><i class="live-dot"></i> SEL FOTOVOLTAIK</div><div class="scene-fallback"><div class="solar-fallback"><i></i><i></i><i></i></div><span>Foton → sel PV → daya DC</span></div></div><div class="scene-caption"><span><i class="legend-dot sun"></i> Foton</span><span><i class="legend-dot cyan"></i> Pembawa muatan (ilustrasi)</span><span>Drag untuk orbit</span></div></div>
-  <div class="control-card dark-card"><h3>Eksperimen panel</h3><div class="readout main-read"><span>Daya DC estimasi</span><strong id="pvPower">—</strong><small>Panel acuan 500 Wp pada kondisi standar</small></div>
-   <label for="irr"><span>Radiasi matahari</span><output id="irrVal"></output></label><input type="range" id="irr" min="0" max="1000" step="25" value="800">
-   <label for="angle"><span>Sudut datang</span><output id="angleVal"></output></label><input type="range" id="angle" min="0" max="85" step="5" value="15">
-   <label for="temp"><span>Suhu sel</span><output id="tempVal"></output></label><input type="range" id="temp" min="15" max="70" step="5" value="35">
-   <div class="seg"><button data-pv="intact" class="active">Panel utuh</button><button data-pv="layer">Pisahkan lapisan</button></div><div class="note">Model edukatif: daya proporsional terhadap radiasi, cosinus sudut datang, dan faktor suhu asumsi −0,4%/°C. Bukan model irradiansi lokasi atau hasil uji modul. Simulasi SERM malam tidak memasukkan PV.</div>
+
+<section class="room kiri" id="foton">
+  <div class="copy pelat">
+    <h2>Satu foton melepaskan satu elektron untuk disimpan</h2>
+    <p>Foton menembus kaca lalu diserap silikon. Energinya melepaskan elektron, dan medan listrik di sambungan mendorong elektron itu ke kabel. Aliran inilah yang mengisi baterai.</p>
   </div>
- </div></div></section>
-<section class="section light" id="device"><div class="shell">
- <div class="section-head"><div><div class="kicker">ARSITEKTUR FISIK</div><h2>Di dalam DSRC.</h2></div><p>Dual-Path Service Reserve Coupler (DSRC) menyatukan seleksi catu daya dengan pengukuran dan komputasi. Kedua jalur berbagi baterai yang sama; pompa tetap menggunakan AC.</p></div>
- <div class="laboratory"><div class="visual-wrap"><div class="scene device-scene" id="scene-device" data-scene="device" aria-label="Model exploded view perangkat konseptual"><div class="scene-label"><i class="live-dot"></i> MODEL KONSEPTUAL</div><div class="scene-fallback"><div class="board-fallback"><i></i><i></i><i></i></div><span>Konversi · pengukuran · kendali</span></div></div><div class="scene-caption"><span>Pilih komponen pada model atau daftar fungsi.</span><span>Drag / zoom</span></div></div>
- <div class="control-card"><div class="seg"><button id="explodeBtn" class="active">Bongkar modul</button><button id="assembleBtn">Rakit kembali</button></div><div class="part-list" id="parts" aria-label="Komponen DSRC"><button data-part="0" class="active"><span>A</span> Akses baterai terproteksi</button><button data-part="1"><span>B</span> Jalur AC + adaptor</button><button data-part="2"><span>C</span> Jalur DC/DC</button><button data-part="3"><span>D</span> Instrumentasi uji beban</button><button data-part="4"><span>E</span> Pengendali SERM & seleksi</button></div><div class="part-detail" aria-live="polite"><h3 id="partTitle">Akses baterai terproteksi</h3><p id="partText">Sumber bersama bagi kedua jalur. Kegagalan sumber memutus keduanya.</p></div><small>Model 3D mengilustrasikan arsitektur fungsi, bukan rancangan fabrikasi atau skema sambungan listrik aktual.</small></div></div>
-</div></section>
-<section class="section deep" id="path"><div class="shell"><div class="section-head"><div><div class="kicker">POWER PATH CHALLENGE</div><h2>Jika satu jalur gagal, apa yang terjadi?</h2></div><p>Putuskan sumber atau jalur konversi pada kondisi sebelum layanan. Bandingkan topologi AC konvensional, DC tunggal, dan DSRC.</p></div>
- <div class="laboratory"><div class="visual-wrap"><div class="scene path-scene" id="scene-path" data-scene="path" aria-label="Model 3D jalur daya, penyimpanan serta perangkat beban"><div class="scene-label"><i class="live-dot"></i> ALIRAN DAYA</div><div class="scene-fallback"><div class="flow-fallback"><span>Baterai</span><span>AC / DC</span><span>Layanan</span></div></div></div><div class="scene-caption"><span><i class="legend-dot cyan"></i> Jalur terpilih</span><span><i class="legend-dot red"></i> Tidak tersedia</span><span><i class="legend-dot sun"></i> Pompa AC</span></div></div>
- <div class="control-card dark-card"><label for="pathArch">Arsitektur</label><select id="pathArch"><option value="AC">Konvensional AC</option><option value="DC_SPLIT">DC tunggal + pompa AC</option><option value="DUAL" selected>AMANAH-DAYA / DSRC</option></select>
- <div class="switch-stack"><button class="toggle active" id="acBtn" aria-pressed="true"><span>Inverter AC</span><b>Tersedia</b></button><button class="toggle active" id="dcBtn" aria-pressed="true"><span>Konverter DC/DC</span><b>Tersedia</b></button><button class="toggle active" id="batBtn" aria-pressed="true"><span>Baterai bersama</span><b>Tersedia</b></button></div>
- <div class="status" id="pathStatus" aria-live="polite"></div><div class="readout-list"><div><span>Jalur penerangan / audio</span><strong id="routeOut">—</strong></div><div><span>Ketersediaan jalur pompa</span><strong id="pumpOut">—</strong></div></div><button class="btn subtle full" id="resetPath">Pulihkan semua jalur</button><small>Eksperimen topologi ini mengasumsikan uji beban dan cadangan memadai. Seleksi berbasis cadangan tersedia pada SERM; pengalihan saat layanan sedang berlangsung belum divalidasi.</small></div></div>
-</div></section>
-<section class="section light" id="lab"><div class="shell"><div class="section-head"><div><div class="kicker">LOADED PATH VERIFICATION</div><h2>Tegangan normal belum cukup.</h2></div><p>Dua jalur dapat sama-sama menunjukkan 24 V saat kosong, tetapi memiliki respons berbeda ketika menyalurkan daya. Uji beban mengungkap penurunan tegangan sebelum layanan dimulai.</p></div>
- <div class="laboratory"><div class="visual-wrap"><div class="scene lab-scene" id="scene-lab" data-scene="lab" aria-label="Rangkaian ekuivalen 3D dengan catu daya, resistansi dan lampu uji"><div class="scene-label"><i class="live-dot"></i> LABORATORIUM TEGANGAN</div><div class="scene-fallback"><div class="flow-fallback"><span>Sumber</span><span>R seri</span><span>Lampu</span></div></div></div><div class="scene-caption"><span>Model sumber ekuivalen daya konstan</span><span>Ambang ilustratif 21,6 V · lampu sebagai indikator kelayakan</span></div></div><div class="control-card"><div class="mini-grid"><div><span>Tanpa beban</span><strong id="idleVolt">24,00 V</strong></div><div><span>Tegangan aktual</span><strong id="volts">—</strong></div></div><label for="vopen"><span>Tegangan terbuka</span><output id="vopenVal"></output></label><input id="vopen" type="range" min="23.5" max="24.5" step=".5" value="24">
- <label for="res"><span>Resistansi seri</span><output id="resVal"></output></label><input id="res" type="range" min=".025" max="1" step=".025" value=".6">
- <label for="watts"><span>Beban uji</span><output id="wattsVal"></output></label><input id="watts" type="range" min="0" max="150" step=".1" value="117.7">
- <div class="seg wrap" id="proofPresets"><button data-load="0">Kosong</button><button data-load="12">12 W</button><button data-load="107">Nominal</button><button data-load="117.7" class="active">Batas atas</button></div>
- <label for="sensor"><span>Kesalahan sensor</span><output id="sensorVal"></output></label><input id="sensor" type="range" min="-.1" max=".1" step=".1" value="0">
- <div class="status" id="labStatus" aria-live="polite"></div><div class="readout-list"><div><span>Batas bawah pengukuran (margin 0,1 V)</span><strong id="lowerVolt">—</strong></div></div><details><summary>Persamaan dan batas model</summary><p>V = (V₀ + √(V₀² − 4RP))/2. Terima jika V + galat sensor − 0,1 ≥ 21,6 V. Uji ini statis; kapasitas baterai diukur terpisah.</p></details>
- </div></div>
-</div></section>
-<section class="section deep" id="reserve"><div class="shell"><div class="section-head"><div><div class="kicker">SERVICE-ENVELOPE RESERVE MAPPING</div><h2>Cadangan yang cukup untuk layanan yang nyata.</h2></div><p>SERM memilih kombinasi layanan yang memenuhi batas energi dan daya konservatif. Prioritasnya adalah dua paket penerangan/audio, lalu tugas pompa opsional.</p></div>
- <div class="laboratory"><div class="visual-wrap"><div class="scene reserve-scene" id="scene-reserve" data-scene="reserve" aria-label="Timbangan energi 3D responsif terhadap kapasitas baterai dan kebutuhan layanan"><div class="scene-label"><i class="live-dot"></i> TIMBANGAN ENERGI</div><div class="scene-fallback"><div class="scale-fallback"><b>Cadangan</b><b>Kebutuhan</b></div></div></div><div class="balance-read"><div><small>Cadangan konservatif</small><strong id="budgetOut">—</strong></div><div><small>Kebutuhan semua permintaan</small><strong id="neededOut">—</strong></div><div><small>Energi paket terpilih</small><strong id="selectedOut">—</strong></div></div><div class="scene-caption"><span>Timbangan membandingkan cadangan dengan semua permintaan yang layak secara topologi/daya.</span></div></div>
- <div class="control-card dark-card"><label for="soc"><span>SOC awal baterai</span><output id="socVal"></output></label><input type="range" id="soc" min="48" max="80" step="4" value="64"><label for="soh"><span>SOH baterai</span><output id="sohVal"></output></label><input type="range" id="soh" min="75" max="95" step="10" value="85"><label for="cap">Kapasitas daya jalur AC</label><select id="cap"><option value="180">180 W</option><option value="1200" selected>1.200 W</option></select>
- <label for="fault">Kondisi sebelum layanan</label><select id="fault"></select><div class="request-grid"><label class="check"><input id="eventA" type="checkbox" checked> Layanan pertama</label><label class="check"><input id="eventB" type="checkbox" checked> Layanan kedua</label><label for="pumps">Tugas pompa opsional</label><select id="pumps"><option value="0">Tanpa pompa</option><option value="1">1 tugas</option><option value="2" selected>2 tugas</option></select></div>
- <div class="status" id="reserveStatus" aria-live="polite"></div><div class="readout-list"><div><span>Jalur dipilih</span><strong id="selectedRoute">—</strong></div><div><span>Paket layanan / tugas pompa</span><strong id="selectedTasks">—</strong></div><div><span>Margin paket terpilih</span><strong id="marginOut">—</strong></div></div>
- <details><summary>Asumsi model penelitian</summary><p>2.000 Wh nominal; floor SOC 40%; SOC −3 poin persentase, SOH −5 poin; η AC 0,90, η DC 0,86, faktor beban 1,1. 4 jam dalam 16 interval, lampu dasar 12 W, dua paket 45 W penerangan + 50 W audio, pompa 125 W. Batas DC 150 W. Seleksi memprioritaskan jumlah layanan, pompa, energi terendah, daya puncak, dan determinasi yang konsisten.</p></details></div></div>
-</div></section>
-<section class="section light" id="crisis"><div class="shell"><div class="section-head"><div><div class="kicker">COMPARATIVE MOSQUE SIMULATION</div><h2>Satu malam, dua sistem.</h2></div><p>Gunakan konteks yang sama untuk sistem konvensional dan AMANAH-DAYA. Simulasi mengikuti rencana yang dipilih sebelum layanan; lihat lampu, audio, pompa, dan sisa energi pada setiap 15 menit.</p></div>
- <div class="scenario-list" id="scenarios"></div>
- <div class="compare-wrap"><div class="compare-top"><div><span>AC KONVENSIONAL</span><strong id="compAC">—</strong></div><div><span>AMANAH-DAYA</span><strong id="compDual">—</strong></div></div><div class="scene crisis-scene" id="scene-crisis" data-scene="crisis" aria-label="Dua masjid 3D dengan kondisi pencahayaan dan pompa yang berbeda"><div class="scene-fallback"><div class="dual-fallback"><div class="fallback-mosque"><b></b><i></i><i></i></div><div class="fallback-mosque"><b></b><i></i><i></i></div></div></div><div class="scene-label"><i class="live-dot"></i> SIMULASI 4 JAM</div></div>
- <div class="timeline"><button id="playTime" class="btn primary">▷ Jalankan</button><div><label for="timeStep"><span>Waktu sejak awal layanan</span><output id="stepVal">00:00</output></label><input id="timeStep" type="range" min="0" max="15" step="1" value="4"><div class="range-labels"><span>00:00</span><span>02:00</span><span>03:45</span></div></div><button id="resetTime" class="btn subtle">Reset</button></div>
- <div class="compare-read"><div><div class="mini-grid"><div><span>Sisa energi awal interval</span><strong id="remainAC">—</strong></div><div><span>Paket terpilih</span><strong id="eventsAC">—</strong></div></div><div class="load-chips" id="loadsAC"></div></div><div><div class="mini-grid"><div><span>Sisa energi awal interval</span><strong id="remainDual">—</strong></div><div><span>Paket terpilih</span><strong id="eventsDual">—</strong></div></div><div class="load-chips" id="loadsDual"></div></div></div></div>
- <div class="context-strip" id="contextStrip"></div><p class="note light-note">Visual menampilkan pelaksanaan rencana pada sudut ketidakpastian konservatif; bukan prediksi kinerja perangkat atau transfer tanpa putus. Jika tidak ada rencana yang lolos, lampu dasar pun tidak diberi daya dalam demonstrasi.</p>
-</div></section>
-<section class="section evidence" id="evidence"><div class="shell"><div class="section-head"><div><div class="kicker">DASAR ANALITIS</div><h2>Riset di balik pengalaman ini.</h2></div><p>Angka berikut berasal dari evaluasi sintetis DG-08N-R, bukan pengukuran perangkat fisik di masjid. Simulasi SERM web menggunakan persamaan yang sama dan diuji terhadap hasil arsip.</p></div>
- <div class="evidence-grid"><div><strong>25.920</strong><span>Evaluasi sudut ketidakpastian</span></div><div><strong>11.264</strong><span>Evaluasi dengan rencana terpilih</span></div><div><strong>360</strong><span>Skenario verifikasi jalur</span></div><div><strong>1.152</strong><span>Kombinasi sensitivitas energi</span></div></div>
- <div class="evidence-layout"><article class="paper-panel"><h3>Uji berbeban mengurangi penerimaan keliru</h3><p>Jumlah konfirmasi layak yang sebenarnya keliru, pada 360 kasus model.</p><div class="bar-row"><span>Tanpa beban</span><div class="bar"><i style="width:100%"></i></div><b>207</b></div><div class="bar-row"><span>Nominal</span><div class="bar"><i style="width:4.83%"></i></div><b>10</b></div><div class="bar-row"><span>Batas atas</span><div class="bar"><i style="width:0%"></i></div><b>0</b></div><p class="note light-note">Uji batas atas juga menolak lima kasus yang sebenarnya layak. Bukan tingkat kegagalan empiris.</p></article><article class="paper-panel"><h3>Redundansi tidak selalu lebih hemat</h3><p>Perbandingan kebutuhan energi DSRC dengan AC konvensional pada 1.152 kombinasi parameter.</p><div class="stackbar"><i style="width:75.3472%"></i></div><div class="stat-pair"><div><b>868</b><span>Lebih rendah</span></div><div><b>284</b><span>Lebih tinggi</span></div></div><p class="note light-note">Manfaat inti: pilihan jalur suplai. Efisiensi aktual bergantung pada komponen dan konsumsi internal.</p></article></div>
- <article class="paper-panel results-table"><h3>Keterpenuhan dua paket layanan</h3><p>Jumlah konteks yang memenuhi kedua paket, dari 54 konteks baterai dan daya per kondisi.</p><div class="table-scroll"><table><thead><tr><th>Kondisi sebelum layanan</th><th>AC</th><th>DC tunggal</th><th>DSRC</th></tr></thead><tbody><tr><td>Normal</td><td>34</td><td>34</td><td>34</td></tr><tr><td>AC gagal</td><td>0</td><td>34</td><td>34</td></tr><tr><td>DC gagal</td><td>34</td><td>0</td><td>32</td></tr><tr><td>Kedua jalur gagal</td><td>0</td><td>0</td><td>0</td></tr><tr><td>Sumber bersama gagal</td><td>0</td><td>0</td><td>0</td></tr></tbody></table></div></article>
- <div class="roadmap"><h3>Menuju implementasi</h3><div><span>Inventarisasi layanan</span><b>→</b><span>Purwarupa tegangan rendah terproteksi</span><b>→</b><span>Uji fungsi dan keselamatan</span><b>→</b><span>Pilot bersama takmir</span></div></div>
- <details class="sources"><summary>Referensi utama dan cakupan bukti</summary><ul><li><a href="https://quran.com/id/wanita/58" target="_blank" rel="noopener">QS An-Nisa’ 4:58</a> — amanah dan manfaat bagi penerima.</li><li><a href="https://simbi.kemenag.go.id/en/artikel/kemenag-bi-gandeng-lembaga-filantropi-islam-perluas-wakaf-energi-di-aceh-tamiang" target="_blank" rel="noopener">Kemenag–BI (2026)</a> — konteks wakaf energi Masjid Nurul Iman.</li><li><a href="https://doi.org/10.55377/jurutera.v13i01.13952" target="_blank" rel="noopener">Suyatno dkk. (2026)</a> — pemodelan PLTS Masjid Tuha dan inventaris beban.</li><li><a href="https://doi.org/10.1016/j.egyr.2026.109060" target="_blank" rel="noopener">Yun & Choi (2026)</a> — preseden penerangan DC.</li><li><a href="https://doi.org/10.1016/j.ijepes.2023.109684" target="_blank" rel="noopener">Lu dkk. (2024)</a> — pendekatan optimasi dengan ketidakpastian.</li><li><a href="https://www.phoenixcontact.com/en-us/products/redundancy-module-quint4-oring-12-24dc-2x10-2x10-1088206" target="_blank" rel="noopener">Phoenix Contact QUINT ORING</a> — preseden redundansi daya.</li></ul><p>Sumber angka: arsip simulasi sintetis AMANAH-DAYA DG-08N-R (2026). Model PV edukatif terpisah dari simulasi malam.</p></details>
-</div></section>
+  <div class="stage" tabindex="0" role="img" aria-label="Penampang sel surya 3D dengan foton, elektron, kabel, dan baterai"></div>
+  <div class="con pelat">
+    <div class="geser"><label for="iradiasi">Terang cahaya <output id="oIr">800 W/m²</output></label><input type="range" id="iradiasi" min="0" max="1000" step="10" value="800"></div>
+    <div class="geser"><label for="sudut">Arah datang cahaya <output id="oSd">15° dari tegak lurus</output></label><input type="range" id="sudut" min="-75" max="75" step="1" value="15"></div>
+    <div class="geser"><label for="suhu">Suhu panel <output id="oSh">25 °C</output></label><input type="range" id="suhu" min="15" max="75" step="1" value="25"></div>
+    <div class="pilih"><button class="btn" id="awan" aria-pressed="false">Lewatkan awan</button><button class="btn" id="pakaiMalam" aria-pressed="false">Nyalakan lampu dan audio</button></div>
+    <div class="angka"><div><b id="fDaya">0 W</b><span>daya panel</span></div><div><b id="fBat">0%</b><span>isi baterai 2 kWh</span></div><div><b id="fArah">Mengisi</b><span>arah aliran</span></div></div>
+    <p class="asal"><svg><use href="#bintang-garis"/></svg><span>Simulasi edukatif, terpisah dari hitungan malam di riset. Panel 500 W, turun 0,4% per derajat di atas 25 °C. Satu detik di layar setara empat menit.</span></p>
+  </div>
+</section>
+
+<section class="room kanan" id="perangkat">
+  <div class="copy pelat">
+    <h2>DSRC memilih jalur yang terbukti kuat</h2>
+    <p><em>Dual-Path Service Reserve Coupler</em> menerima dua pasokan dari satu baterai. Jalur A lewat inverter dan adaptor, jalur D lewat konverter DC/DC. Hanya satu yang disambungkan, dan pilihannya dibuat sebelum layanan dimulai.</p>
+  </div>
+  <div class="stage klik" tabindex="0" role="img" aria-label="Modul DSRC 3D yang bisa dibongkar"></div>
+  <div class="con pelat">
+    <div class="geser"><label for="bongkar">Bongkar lapisan <output id="oBk">0%</output></label><input type="range" id="bongkar" min="0" max="100" value="55"></div>
+    <div class="pilih" role="group" aria-label="Jalur yang disambungkan"><button class="btn" data-dj="A" aria-pressed="false">Alirkan jalur A</button><button class="btn" data-dj="D" aria-pressed="true">Alirkan jalur D</button><button class="btn" id="ujiAlat">Uji beban</button></div>
+    <div id="komponen" role="group" aria-label="Bagian modul"></div>
+    <div class="status" id="kompTeks" aria-live="polite"></div>
+    <p class="asal"><svg><use href="#bintang-garis"/></svg><span>Fungsi setiap bagian berasal dari naskah. Bentuk dan tata letaknya ilustrasi: purwarupa belum dibuat, dan gambar ini bukan panduan pemasangan.</span></p>
+  </div>
+</section>
+
+<section class="room lebar" id="gangguan">
+  <div class="copy pelat">
+    <h2>Putuskan satu jalur, lihat listrik mencari jalan lain</h2>
+    <p>Klik inverter, konverter, atau baterai untuk memutusnya. Sebelum paket berikutnya dimulai, modul menguji jalur lain dengan beban dan memeriksa cadangan.</p>
+  </div>
+  <div class="stage klik" tabindex="0" role="img" aria-label="Peta 3D jalur listrik dari baterai ke lampu, audio, dan pompa"></div>
+  <div class="con pelat">
+    <div>
+      <div class="pilih" role="group" aria-label="Kondisi jalur">
+        <button class="btn" data-g="normal" aria-pressed="true">Normal</button><button class="btn bahaya" data-g="ac" aria-pressed="false">Jalur AC gagal</button><button class="btn bahaya" data-g="dc" aria-pressed="false">Jalur DC gagal</button><button class="btn bahaya" data-g="dua" aria-pressed="false">Kedua jalur gagal</button><button class="btn bahaya" data-g="src" aria-pressed="false">Baterai gagal</button>
+      </div>
+      <div class="pilih" role="group" aria-label="Pengaturan layanan">
+        <button class="btn" data-pref="A" aria-pressed="false">Mulai dari jalur A</button><button class="btn" data-pref="D" aria-pressed="true">Mulai dari jalur D</button><button class="btn" id="pompaG" aria-pressed="true">Pompa</button>
+      </div>
+      <div class="jalurwarna"><span><i style="background:#7fa9ea"></i>Jalur A, AC</span><span><i style="background:#3fd39c"></i>Jalur D, DC</span><span><i style="background:#fff"></i>Telemetri</span></div>
+    </div>
+    <div>
+      <ol class="urut" id="urut"><li>Gangguan diketahui</li><li>Uji beban jalur lain</li><li>Cek cadangan SERM</li><li>Jalur tersambung</li></ol>
+      <div class="status" id="gTeks" aria-live="polite"></div>
+      <p class="asal"><svg><use href="#bintang-garis"/></svg><span>Animasi edukatif yang diperlambat. Riset menganggap gangguan sudah diketahui sebelum paket dimulai dan tidak mengklaim alih tanpa putus. Saat kedua jalur sehat, model memilih jalur D karena energi terburuknya lebih kecil.</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="room kiri" id="uji">
+  <div class="copy pelat">
+    <h2>Tanpa beban, dua jalur ini tampak sama sehat</h2>
+    <p>Keduanya menunjukkan 24 V. Begitu lampu dan audio menarik daya, hambatan di jalur 2 memakan tegangan sampai di bawah ambang.</p>
+  </div>
+  <div class="stage" tabindex="0" role="img" aria-label="Dua meja uji 3D dengan voltmeter, lampu, dan pengeras suara"></div>
+  <div class="con pelat">
+    <div class="pilih"><button class="btn" id="tanpaBeban">Lepas beban</button><button class="btn utama" id="kondisiNaskah">Beban naskah 117,7 W</button></div>
+    <div class="dua">
+      <div class="geser"><label for="beban">Beban uji <output id="oBb">0 W</output></label><input type="range" id="beban" min="0" max="260" step="0.1" value="0"></div>
+      <div class="geser"><label for="vs">Tanpa beban <output id="oVs"></output></label><input type="range" id="vs" min="22.5" max="25" step="0.1" value="24"></div>
+      <div class="geser"><label for="r1">Hambatan 1 <output id="oR1"></output></label><input type="range" id="r1" min="0.025" max="1" step="0.025" value="0.05"></div>
+      <div class="geser"><label for="r2">Hambatan 2 <output id="oR2"></output></label><input type="range" id="r2" min="0.025" max="1" step="0.025" value="0.6"></div>
+    </div>
+    <div class="vonis" aria-live="polite"><div id="v1"></div><div id="v2"></div></div>
+    <p class="asal"><svg style="color:#dcbf82"><use href="#bintang"/></svg><span>Dihitung dengan mesin riset, sama dengan Gambar 2 naskah. Jalur diterima bila tegangan terukur dikurangi galat 0,1 V masih mencapai ambang sintetis 21,6 V.</span></p>
+    <p class="asal"><svg><use href="#bintang-garis"/></svg><span>Terang lampu, getar speaker, dan panas kabel adalah ilustrasi.</span></p>
+  </div>
+</section>
+
+<section class="room kiri" id="serm">
+  <div class="copy pelat">
+    <h2>Layanan dimulai hanya jika cadangannya cukup sampai selesai</h2>
+    <p><em>Service-Envelope Reserve Mapping</em> menimbang energi pada kondisi terburuk, bukan rata-rata, dengan kebutuhan layanan selama empat jam.</p>
+  </div>
+  <div class="stage" tabindex="0" role="img" aria-label="Timbangan 3D antara energi tersedia dan kebutuhan layanan"></div>
+  <div class="con pelat">
+    <div class="dua">
+      <div class="geser"><label for="soc">Isi baterai, SOC <output id="oSoc"></output></label><input type="range" id="soc" min="40" max="100" value="72"></div>
+      <div class="geser"><label for="soh">Kesehatan, SOH <output id="oSoh"></output></label><input type="range" id="soh" min="60" max="100" value="85"></div>
+    </div>
+    <div class="geser"><label for="pmax">Batas daya inverter <output id="oPm"></output></label><input type="range" id="pmax" min="80" max="1200" step="10" value="1200"></div>
+    <div class="pilih" role="group" aria-label="Kondisi jalur"><button class="btn" data-sg="normal">Jalur sehat</button><button class="btn bahaya" data-sg="ac">AC gagal</button><button class="btn bahaya" data-sg="dc">DC gagal</button></div>
+    <div class="pilih" role="group" aria-label="Layanan yang ditimbang"><button class="btn" data-s="e1">Paket 1</button><button class="btn" data-s="e2">Paket 2</button><button class="btn" data-s="p1">Pompa 1</button><button class="btn" data-s="p2">Pompa 2</button><button class="btn utama" id="pilihPaket">Pilihkan paket yang muat</button></div>
+    <div class="status" id="sTeks" aria-live="polite"></div>
+    <p class="asal"><svg style="color:#dcbf82"><use href="#bintang"/></svg><span>Dihitung mesin riset pada batas terburuk, SOC minimum 40%. Satu paket: lampu 45 W satu jam dan audio 50 W setengah jam. Satu balok hijau setara 25 Wh.</span></p>
+  </div>
+</section>
+
+<section class="room lebar" id="banding">
+  <div class="copy pelat">
+    <h2>Dua masjid, satu gangguan yang sama</h2>
+    <p>Kiri memakai jalur AC saja, kanan memakai AMANAH-DAYA. Baterai dan permintaannya sama. Rencananya dipilih mesin riset, jadi DSRC tidak selalu menang.</p>
+  </div>
+  <div class="stage" tabindex="0" role="img" aria-label="Dua masjid 3D pada malam hari untuk dibandingkan"></div>
+  <div class="con pelat">
+    <div>
+      <div class="pilih" role="group" aria-label="Kondisi kedua masjid">
+        <button class="btn" data-b="normal" aria-pressed="false">Normal</button><button class="btn bahaya" data-b="ac" aria-pressed="true">Jalur AC gagal</button><button class="btn bahaya" data-b="dc" aria-pressed="false">Jalur DC gagal</button><button class="btn bahaya" data-b="dua" aria-pressed="false">Kedua jalur gagal</button><button class="btn bahaya" data-b="src" aria-pressed="false">Baterai gagal</button>
+      </div>
+      <div class="geser"><label for="malam">Jam layanan malam <output id="oMl"></output></label><input type="range" id="malam" min="18" max="21.99" step="0.01" value="19.2"></div>
+      <div class="dua"><div class="geser"><label for="soc2">SOC <output id="oS2"></output></label><input type="range" id="soc2" min="44" max="80" step="1" value="72"></div><div class="geser"><label for="soh2">SOH <output id="oH2"></output></label><input type="range" id="soh2" min="75" max="95" step="1" value="85"></div></div>
+      <div class="pilih"><button class="btn utama" id="putarMalam">Jalankan malam ini</button><button class="btn" id="contohKalah">Lihat saat DSRC kalah</button></div>
+    </div>
+    <div>
+      <div class="lajur" id="lajur"></div>
+      <div class="status" id="bTeks" aria-live="polite"></div>
+      <p class="asal"><svg style="color:#dcbf82"><use href="#bintang"/></svg><span>Rencana, daya, dan sisa energi dihitung mesin riset pada batas daya 1.200 W. Bangunan, cahaya, dan jam 18.00–22.00 adalah ilustrasi web.</span></p>
+    </div>
+  </div>
+</section>
+
+<section id="bukti">
+  <div class="isi">
+    <div class="kepala">
+      <h2>Periksa sendiri buktinya</h2>
+      <p>Setiap titik adalah satu kasus riset yang dihitung ulang di perambanmu dengan mesin yang sama, lalu diletakkan menurut parameternya. Ketuk satu titik untuk membaca isinya. Semuanya pemodelan sintetis, bukan pengukuran alat.</p>
+    </div>
+    <div class="arsip">
+      <div class="pilih" role="tablist" aria-label="Hasil pemodelan">
+        <button class="btn" role="tab" data-t="konteks" aria-selected="true">54 konteks baterai</button><button class="btn" role="tab" data-t="kasus" aria-selected="false">360 uji jalur</button><button class="btn" role="tab" data-t="rugi" aria-selected="false">1.152 kombinasi rugi daya</button>
+      </div>
+      <div class="pilih sub" id="subBukti"></div>
+      <div class="arsipgrid"><canvas id="titik" role="img" aria-label="Sebaran titik kasus"></canvas><div id="titikTeks" aria-live="polite"></div></div>
+    </div>
+
+    <div class="beda">
+      <div>
+        <h3><svg style="color:#8a6a2c"><use href="#bintang"/></svg>Dari naskah dan arsip riset</h3>
+        <dl>
+          <div><dt>Penerangan: lima LED 9 W dan satu lampu 12 W</dt><dd>57 W</dd></div>
+          <div><dt>Audio</dt><dd>50 W</dd></div>
+          <div><dt>Pompa, hanya lewat jalur AC</dt><dd>125 W</dd></div>
+          <div><dt>PLTS, baterai, dan inverter pada kasus Masjid Tuha</dt><dd>0,5 kW; 2 kWh; 1,2 kW</dd></div>
+          <div><dt>Jadwal hipotetis tanpa matahari</dt><dd>4 jam, 16 interval</dd></div>
+          <div><dt>Evaluasi model: 54 konteks × 5 kondisi × 3 arsitektur × 32 batas ketidakpastian</dt><dd>25.920</dd></div>
+          <div><dt>Evaluasi dengan rencana terpilih, semuanya memenuhi batas model</dt><dd>11.264</dd></div>
+          <div><dt>Batas terburuk: SOC −3 poin, SOH −5 poin, beban ×1,1</dt><dd>efisiensi AC 0,90; DC 0,86</dd></div>
+          <div><dt>Konsumsi tetap: jalur AC, konverter DC, pengendali, redundansi</dt><dd>10; 1,2; 1; 0,5 W</dd></div>
+          <div><dt>Energi pada konfigurasi acuan: AC konvensional dan DSRC</dt><dd>369,47 dan 369,52 Wh</dd></div>
+        </dl>
+      </div>
+      <div>
+        <h3><svg style="color:#0c5a46"><use href="#bintang-garis"/></svg>Ilustrasi buatan web</h3>
+        <dl>
+          <div><dt>Matahari terbit 06.00, terbenam 18.00, langit cerah</dt><dd>masjid, foton</dd></div>
+          <div><dt>Layanan empat jam diletakkan pada 18.00–22.00</dt><dd>masjid, dua masjid</dd></div>
+          <div><dt>Rugi pengisian dan pemakaian 10% pada siklus harian</dt><dd>masjid</dd></div>
+          <div><dt>Lampu dasar 12 W sampai pagi</dt><dd>masjid</dd></div>
+          <div><dt>Urutan dan lamanya peralihan jalur</dt><dd>gangguan</dd></div>
+          <div><dt>Terang lampu, getar speaker, panas kabel, percikan</dt><dd>semua ruang</dd></div>
+          <div><dt>Bentuk masjid, jumlah panel, dan tata letak modul</dt><dd>semua ruang</dd></div>
+        </dl>
+      </div>
+    </div>
+
+    <div class="batas">
+      <h3 style="font-size:1.5rem">Yang belum terbukti</h3>
+      <ul>
+        <li>AMANAH-DAYA masih berupa rancangan dan pemodelan. Purwarupa dan uji fungsinya adalah langkah berikutnya.</li>
+        <li>Kedua jalur berbagi satu baterai. Jika baterai gagal, seluruh layanan ikut berhenti: 0 dari 54 konteks pada semua arsitektur.</li>
+        <li>Modul ini ikut memakai energi. Saat jalur DC gagal, DSRC layak pada 32 konteks, dua lebih sedikit daripada AC konvensional.</li>
+        <li>Jaminan SERM hanya berlaku di dalam batas asumsinya. Pada riset pendahulu, 34 dari 48 rencana gagal ketika ketidakpastiannya sengaja dibuat melampaui batas itu.</li>
+        <li>Catu daya redundan, lampu DC, dan uji berbeban bukan hal baru. Yang diusulkan adalah penggabungannya untuk paket layanan masjid; pesaing dua jalur dengan metode yang sama akan memberi hasil yang sama.</li>
+        <li>Waktu alih, rugi konversi, dan ketepatan parameter SERM harus diukur pada tegangan rendah sebelum penerapan terbatas.</li>
+      </ul>
+    </div>
+
+    <div class="daftar">
+      <h3>Daftar pustaka naskah</h3>
+      <ol>
+        <li>Kementerian Agama RI. (2026, 7 Oktober). <a href="https://simbi.kemenag.go.id/en/artikel/kemenag-bi-gandeng-lembaga-filantropi-islam-perluas-wakaf-energi-di-aceh-tamiang">Kemenag-BI gandeng lembaga filantropi Islam perluas wakaf energi di Aceh Tamiang</a>.</li>
+        <li>Lu, J., Hu, J., Yu, J., &amp; Cao, J. (2024). Two-stage robust scheduling and real-time load control of community microgrid with multiple uncertainties. <em>International Journal of Electrical Power &amp; Energy Systems, 155</em>, 109684. <a href="https://doi.org/10.1016/j.ijepes.2023.109684">doi.org/10.1016/j.ijepes.2023.109684</a></li>
+        <li>Phoenix Contact. (n.d.). <a href="https://www.phoenixcontact.com/en-us/products/redundancy-module-quint4-oring-12-24dc-2x10-2x10-1088206">QUINT4-ORING/12-24DC/2X10/2X10, redundancy module (1088206)</a>.</li>
+        <li>PVsyst. (n.d.). <a href="https://www.pvsyst.com/help/physical-models-used/batteries/battery-model/capacity-vs-discharge-rate.html">Capacity as function of the discharge rate</a>.</li>
+        <li>Quran.com. (n.d.). <a href="https://quran.com/id/wanita/58">Bacaan dan tafsir Surah An-Nisa' ayat 58</a>.</li>
+        <li>Suyatno, S., Syahril, M., Sabri, F. A. M., Kamil, S., &amp; Amir, F. (2026). Techno economic assessment of a grid connected hybrid solar PV system for mosque electrification using HOMER: A case study in Aceh Tamiang, Indonesia. <em>JURUTERA, 13</em>(1), 142–151. <a href="https://doi.org/10.55377/jurutera.v13i01.13952">doi.org/10.55377/jurutera.v13i01.13952</a></li>
+        <li>Victron Energy. (n.d.-a). <a href="https://www.victronenergy.com/upload/documents/Datasheet-Inverter-VE.Direct-250VA-1600VA-EN.pdf">Inverter VE.Direct 250VA–1600VA</a>.</li>
+        <li>Victron Energy. (n.d.-b). <a href="https://www.victronenergy.com/media/pg/Orion-Tr_Smart_DC-DC_Charger_-_Isolated/en/specifications.html">Orion-Tr Smart DC-DC Charger, Isolated: Specifications</a>.</li>
+        <li>Wakaf Al Azhar. (n.d.). <a href="https://wakafalazhar.id/program/kegiatan?id=15">Implementasi program wakaf solar panel Masjid Nurul Iman</a>.</li>
+        <li>Yun, S.-I., &amp; Choi, A. (2026). Experimental assessment of a PV-direct-connected DC LED lighting system for enhanced energy efficiency in existing buildings. <em>Energy Reports, 15</em>, 109060. <a href="https://doi.org/10.1016/j.egyr.2026.109060">doi.org/10.1016/j.egyr.2026.109060</a></li>
+      </ol>
+    </div>
+    <footer><span>AMANAH-DAYA: Modul Catu Daya Dua Jalur Berbasis Uji Beban dan Cadangan Energi untuk Keandalan Layanan Masjid pada PLTS Hibrida Wakaf. Gagasan Azkal Anas Ilmawan, Universitas Gadjah Mada.</span><a href="#masjid">Kembali ke masjid</a></footer>
+  </div>
+</section>
 </main>
-<footer class="footer dark"><div class="shell"><div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>AMANAH—DAYA <small>V2.0</small></div><p>Dinda Restu Lailya · Universitas Islam Negeri Salatiga</p><p>Laboratorium virtual konseptual untuk MSE 2026/2027 · Subtema 1</p><a href="?light=1" id="qualityLink">Mode visual ringan</a><a href="#home">Kembali ke awal ↑</a></div></footer>
-<div class="tourbar" id="tourbar" hidden><div><span id="tourCount">1 / 8</span><strong id="tourTitle"></strong><small id="tourHint"></small><div class="tour-progress"><i id="tourProgress"></i></div></div><button id="tourPrev" aria-label="Tahap sebelumnya">‹</button><button id="tourNext" aria-label="Tahap selanjutnya">›</button><button id="tourStop" aria-label="Hentikan tur">×</button></div>
-<div id="errorNotice" class="error-notice" hidden role="status">Mode visual ringan aktif. Seluruh perhitungan dan kontrol tetap tersedia.</div>
-</body></html>
+
+<div id="tur" class="pelat" role="region" aria-label="Tur 60 detik">
+  <div class="dalam"><p id="turTeks" aria-live="polite"></p><div class="pilih"><button class="btn" id="turJeda">Jeda</button><button class="btn" id="turUsai">Akhiri tur</button></div><div id="turRel"></div></div>
+</div>
+<script>
+/* ───────── Alat bantu umum (dipakai juga saat 3D tidak tersedia) ───────── */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), lerp=(a,b,t)=>a+(b-a)*t;
+const halus=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
+const id=(n,d=0)=>n.toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
+const HP=matchMedia('(max-width:860px)'), TENANG=matchMedia('(prefers-reduced-motion:reduce)');
+function jalurBintang(g,x,y,r,n=8,k=.7654){g.beginPath();for(let i=0;i<n*2;i++){const a=i*Math.PI/n-Math.PI/2,q=i%2?r*k:r;g[i?'lineTo':'moveTo'](x+Math.cos(a)*q,y+Math.sin(a)*q)}g.closePath()}
+
+/* ───────── Mesin hitung riset ─────────
+   Disalin utuh dari arsip penelitian AMANAH-DAYA (03_Web_Numerical_Engine/engine.js),
+   setara dengan path_eval.py dan path_proof.py. Jangan ubah angka di blok ini. */
+const Mesin=(()=>{
+const H=4, DT=.25, FLOOR=.4, NOMINAL=2000, REDUNDANCY=.5, TEST={AC:0,DC_SPLIT:.25,DUAL:.5};
+const ARCHS=['AC','DC_SPLIT','DUAL'], FAULTS=['HEALTHY','AC_PATH_LOST','DC_PATH_LOST','BOTH_PATHS_LOST','COMMON_SOURCE_LOST'];
+const ARCH_LABELS={AC:'Konvensional AC',DC_SPLIT:'DC tunggal + pompa AC',DUAL:'AMANAH-DAYA / DSRC'};
+const FAULT_LABELS={HEALTHY:'Normal',AC_PATH_LOST:'Inverter AC gagal',DC_PATH_LOST:'Jalur DC gagal',BOTH_PATHS_LOST:'Kedua jalur gagal',COMMON_SOURCE_LOST:'Sumber bersama gagal'};
+const PLANS=[];
+for(const a of [0,1])for(const b of [0,1])for(const p of [null,0,1,2])for(const q of [null,4,5,6,7,8,9,10]){
+ const S=Array(16).fill(12),M=Array(16).fill(0);
+ for(const [z,t] of [[a,4],[b,12]]) if(z){for(let k=t;k<t+4;k++)S[k]+=45;for(let k=t;k<t+2;k++)S[k]+=50}
+ for(const t of [p,q])if(t!==null)for(let k=t;k<t+2;k++)M[k]+=125;
+ PLANS.push({id:PLANS.length,events:a+b,pumps:+(p!==null)+ +(q!==null),S,M,ES:S.reduce((x,y)=>x+y,0)*DT,EM:M.reduce((x,y)=>x+y,0)*DT,tM:M.filter(v=>v>0).length*DT,PK:Math.max(...S.map((s,i)=>s+M[i])),a,b});
+}
+function routes(arch,fault){
+ if(['BOTH_PATHS_LOST','COMMON_SOURCE_LOST'].includes(fault))return [];
+ return [['A',fault!=='AC_PATH_LOST'],['D',fault!=='DC_PATH_LOST']].filter(([r,ok])=>ok&&(r==='A'?['AC','DUAL'].includes(arch):['DC_SPLIT','DUAL'].includes(arch))).map(([r])=>r);
+}
+const budget=(SOC,SOH)=>NOMINAL*(SOH-.05)*(SOC-.03-FLOOR);
+function energy(p,r,arch,fault,ea=.9,ed=.86,lm=1.1,p0A=10,p0D=1.2,ctrl=1,sleep=1,adapter=1){
+ if(r==='A')return (p.ES/adapter+p.EM)*lm/ea+H*p0A+(arch==='DUAL'?H*(ctrl+REDUNDANCY):0)+TEST[arch];
+ const idleA=fault==='AC_PATH_LOST'?0:sleep*(H-p.tM);
+ return p.ES*lm/ed+p.EM*lm/ea+p.tM*p0A+idleA+H*(p0D+ctrl+(arch==='DUAL'?REDUNDANCY:0))+TEST[arch];
+}
+function powerok(p,r,fault,P,lm=1.1,adapter=1){
+ if(fault==='AC_PATH_LOST'&&p.pumps)return false;
+ return r==='A'?Math.max(...p.S.map((s,i)=>s/adapter+p.M[i]))*lm<=P+1e-9:Math.max(...p.S)*lm<=150+1e-9&&Math.max(...p.M)*lm<=P+1e-9;
+}
+function lexGreater(a,b){for(let i=0;i<a.length;i++){if(a[i]>b[i])return true;if(a[i]<b[i])return false}return false}
+function select(arch,fault,SOC,SOH,P,request={events:2,pumps:2,allowA:true,allowB:true}){
+ const cap=budget(SOC,SOH);let best=null;
+ for(const r of routes(arch,fault))for(const p of PLANS){
+  if(p.events>request.events||p.pumps>request.pumps||(!request.allowA&&p.a)||(!request.allowB&&p.b))continue;
+  if(!powerok(p,r,fault,P))continue;
+  const e=energy(p,r,arch,fault);if(e>cap+1e-9)continue;
+  const rank=[p.events,p.pumps,-e,-p.PK,p.a,-p.id];
+  if(!best||lexGreater(rank,best.rank))best={r,p,e,rank,margin:cap-e,cap,arch,fault};
+ }
+ return best;
+}
+function fullRequest(arch,fault,P,request={events:2,pumps:2,allowA:true,allowB:true}){
+ let best=null;
+ for(const r of routes(arch,fault))for(const p of PLANS){
+  if(p.events!==request.events||p.pumps!==request.pumps||(!request.allowA&&p.a)||(!request.allowB&&p.b)||!powerok(p,r,fault,P))continue;
+  let e=energy(p,r,arch,fault);if(!best||e<best.e)best={r,p,e};
+ }return best;
+}
+function trace(x,world){
+ if(!x)return {ok:null,remaining:[],power:[]};
+ const {p,r,arch,fault}=x,{soc,soh,ea,ed,lm,P}=world;
+ let remain=NOMINAL*soh*(soc-FLOOR)-TEST[arch],ok=routes(arch,fault).includes(r),remaining=[remain],power=[];
+ for(let i=0;i<16;i++){
+  const S=p.S[i]*lm,M=p.M[i]*lm;if(M&&fault==='AC_PATH_LOST')ok=false;
+  let pin;if(r==='A'){if(S+M>P+1e-9)ok=false;pin=(S+M)/ea+10+(arch==='DUAL'?1+REDUNDANCY:0)}
+  else{if(S>150+1e-9||M>P+1e-9)ok=false;pin=S/ed+1.2+1+(arch==='DUAL'?REDUNDANCY:0);if(M)pin+=M/ea+10;else if(fault!=='AC_PATH_LOST')pin+=1}
+  remain-=DT*pin;remaining.push(remain);power.push(pin);if(remain<-1e-8)ok=false;
+ }return {ok,remaining,power};
+}
+const worstTrace=(x,SOC,SOH,P)=>trace(x,{soc:SOC-.03,soh:SOH-.05,ea:.90,ed:.86,lm:1.1,P});
+function voltage(v,r,p){const d=v*v-4*r*p;return d<0?null:(v+Math.sqrt(d))/2}
+function proof(v,r,p,err=0){const actual=voltage(v,r,p),measured=actual===null?null:actual+err,lower=measured===null?null:measured-.1;return {actual,measured,lower,accept:lower!==null&&lower>=21.6}}
+function pvPower(irradiance,angle,temp,nominal=500){return Math.max(0,nominal*(irradiance/1000)*Math.max(0,Math.cos(angle*Math.PI/180))*(1-.004*(temp-25)))}
+function hourRadiance(hour){return hour>=6&&hour<=18?1000*Math.max(0,Math.sin((hour-6)/12*Math.PI)):0}
+return {H,DT,FLOOR,NOMINAL,ARCHS,FAULTS,PLANS,routes,budget,energy,powerok,select,fullRequest,trace,worstTrace,voltage,proof,pvPower,hourRadiance};
+})();
+const GRID={soc:[.48,.52,.56,.60,.64,.68,.72,.76,.80],soh:[.75,.85,.95],p:[180,1200]};
+const KODE={normal:'HEALTHY',ac:'AC_PATH_LOST',dc:'DC_PATH_LOST',dua:'BOTH_PATHS_LOST',src:'COMMON_SOURCE_LOST'};
+
+/* ───────── Pusat bukti: setiap titik dihitung ulang di peramban dengan mesin riset ───────── */
+const KONTEKS=GRID.soc.flatMap(s=>GRID.soh.flatMap(h=>GRID.p.map(p=>({s,h,p}))));
+const hasilKonteks=f=>Mesin.ARCHS.map(a=>KONTEKS.map(k=>Mesin.select(a,KODE[f],k.s,k.h,k.p)));
+const KASUSV=[23.5,24,24.5].flatMap((v,a)=>Array.from({length:40},(_,i)=>(i+1)*.025).flatMap((r,b)=>[-.1,0,.1].map((e,c)=>({v,r,e,a,b,c,layak:(x=>x!==null&&x>=21.6)(Mesin.voltage(v,r,117.7))}))));
+const UJI={kosong:0,kecil:12,nominal:107,atas:117.7};
+const nilaiKasus=m=>KASUSV.map(k=>{const y=Mesin.proof(k.v,k.r,UJI[m],k.e).accept;return y?(k.layak?'TP':'FP'):(k.layak?'FN':'TN')});
+const SAPU=(()=>{const L=Mesin.PLANS.find(p=>p.events===2&&p.pumps===2),o=[],E=(r,a,...q)=>Mesin.energy(L,r,a,'HEALTHY',...q);
+  for(const ea of[.9,.95])for(const ed of[.85,.88,.93,.96])for(const pa of[1,7,10,15])for(const pd of[.5,1.2,2])for(const c of[.5,1,2])for(const sl of[.1,1])for(const ad of[.92,1]){const q=[ea,ed,1,pa,pd,c,sl,ad],A=E('A','AC',...q),C=Math.min(E('A','DUAL',...q),E('D','DUAL',...q));o.push({ea,ed,pa,pd,c,sl,ad,A,C,d:(A-C)/A*100})}
+  return o.sort((x,y)=>x.d-y.d)})();
+const WR={TP:[45,143,108],TN:[168,190,177],FP:[208,75,42],FN:[217,164,60]};
+const bukti={t:'konteks',m:'ac',p:[],c:null};
+const nmJalur={A:'jalur A',D:'jalur D'};
+const KASUS={
+  konteks:{sub:[['normal','Normal'],['ac','Jalur AC gagal'],['dc','Jalur DC gagal'],['dua','Kedua jalur gagal'],['src','Sumber bersama gagal']],
+    teks:{normal:['34 dari 54 untuk ketiganya','Dalam kondisi normal, ketiga arsitektur sama kuat. Jalur tambahan baru berguna saat ada gangguan.'],ac:['0 menjadi 34 konteks','Arsitektur AC kehilangan semua layanan. DSRC tetap menyelesaikan dua paket layanan lewat jalur DC, tanpa tugas pompa.'],dc:['34 menjadi 32 konteks','DSRC tetap melayani lewat jalur AC, tetapi konsumsi tambahannya membuat dua konteks tidak lagi muat: SOC 60% dan SOH 85%, pada kedua batas daya.'],dua:['0 untuk ketiganya','Tanpa satu pun konverter, energi di baterai tidak bisa disalurkan.'],src:['0 untuk ketiganya','Kedua jalur mengambil energi dari baterai yang sama. Tidak ada arsitektur yang bertahan jika sumber ini hilang.']},
+    kaki:'Bintang emas berarti dua paket layanan selesai pada batas terburuk. Ketuk satu bintang untuk melihat rencananya.'},
+  kasus:{sub:[['kosong','Cek tanpa beban'],['kecil','Beban 12 W'],['nominal','Beban 107 W'],['atas','Batas atas 117,7 W']],
+    teks:{kosong:['207 konfirmasi keliru','Tanpa beban, 207 dari 360 kasus dinyatakan layak padahal tidak. Semakin ke kanan hambatannya semakin besar, tetapi voltmeter tidak melihatnya.'],kecil:['207 konfirmasi keliru','Beban kecil belum menolong. Penurunan tegangan pada 12 W masih terlalu halus.'],nominal:['10 konfirmasi keliru','Pada daya puncak nominal, kekeliruannya turun menjadi 10. Semuanya berada tepat di tepi ambang.'],atas:['0 konfirmasi keliru','Uji pada batas atas beban dengan margin galat ukur menghapus konfirmasi keliru. Harganya, lima kondisi yang sebenarnya layak ikut ditolak.']},
+    kaki:'Kolom: hambatan 0,025 sampai 1 ohm. Baris: tegangan 23,5; 24; 24,5 V, masing-masing dengan galat −0,1; 0; +0,1 V.'},
+  rugi:{sub:[],teks:['868 lebih hemat, 284 lebih boros','Hasilnya bergantung pada komponen. Pada konfigurasi acuan, AC konvensional memerlukan 369,47 Wh dan DSRC 369,52 Wh, nyaris sama. Dengan inverter yang hemat saat siaga, DSRC memakai 1,95% lebih banyak. Dengan konverter DC yang lebih efisien, 3,10% lebih sedikit.'],kaki:'Setiap titik adalah satu kombinasi parameter, ditumpuk menurut selisih energinya. Ini sensitivitas matematis, bukan peluang di lapangan.'}};
+function susunBukti(){const w=bukti.w,h=bukti.h,P=[],hp=w<560;bukti.judul=[];bukti.garis=[];const J=(...a)=>bukti.judul.push(a);
+  if(bukti.t==='konteks'){const H=hasilKonteks(bukti.m),kol=w/3,s=Math.min((kol-(hp?14:46))/9,(h-120)/6);['AC','DC tunggal','DSRC'].forEach((n,j)=>{const x0=kol*j+(kol-s*9)/2,y0=62,ok=H[j].filter(x=>x&&x.p.events===2).length;J(n,kol*(j+.5),24,'#0b2f26',1);J(ok+' / 54',kol*(j+.5),50,'#0c5a46',0);
+      KONTEKS.forEach((k,i)=>{const x=H[j][i],e=x?x.p.events:0,a=GRID.soc.indexOf(k.s),b=GRID.soh.indexOf(k.h)*2+GRID.p.indexOf(k.p);P.push({x:x0+s*(a+.5),y:y0+s*(5-b+.5),r:s*(e===2?.46:.38),b:1,c:e===2?[214,158,52]:e===1?[150,186,160]:x?[176,199,184]:[214,224,214],
+        i:`${n}, SOC ${id(k.s*100)}%, SOH ${id(k.h*100)}%, daya ${id(k.p)} W: `+(x?`${e} paket dan ${x.p.pumps} pompa lewat ${nmJalur[x.r]}, sisa ${id(x.margin,1)} Wh pada batas terburuk.`:'tidak ada rencana yang memenuhi batas.')})});
+      const yb=y0+s*6+18;J(hp?'SOC 48–80%':'SOC 48% sampai 80%',kol*(j+.5),yb,'#3c6153',2)});if(!hp)J('Baris bawah ke atas: SOH 75, 85, 95%, masing-masing pada batas daya 180 dan 1.200 W',w/2,62+s*6+44,'#3c6153',2)}
+  else if(bukti.t==='kasus'){const N=nilaiKasus(bukti.m),s=(w-(hp?8:30))/40,ry=Math.min((h-120)/9.8,34),x0=(w-s*40)/2,j={TP:0,TN:0,FP:0,FN:0};KASUSV.forEach((k,i)=>{j[N[i]]++;P.push({x:x0+s*(k.b+.5),y:72+ry*((2-k.a)*3.3+k.c+.5),r:Math.min(s,ry)*(hp?.46:.4),b:0,c:WR[N[i]],i:`${id(k.v,1)} V, ${id(k.r,3)} ohm, galat ${id(k.e,1)} V: `+{TP:'layak dan diterima.',TN:'tidak layak dan ditolak.',FP:'diterima padahal tidak layak.',FN:'ditolak padahal layak.'}[N[i]]})});
+      const L=[['TP','Layak, diterima'],['TN','Tidak layak, ditolak'],['FP','Keliru diterima'],['FN','Keliru ditolak']],q=w/(hp?2:4);L.forEach(([k,n],a)=>bukti.judul.push([`${n}: ${j[k]}`,q*((hp?a%2:a)+.5),hp?22+Math.floor(a/2)*22:32,'#0b2f26',1,WR[k]]))}
+  else{const nb=hp?26:44,a0=SAPU[0].d,a1=SAPU.at(-1).d,lb=(a1-a0)/nb,isi=Array(nb).fill(0),bin=SAPU.map(q=>{const b=Math.min(nb-1,Math.floor((q.d-a0)/lb));return[b,isi[b]++]}),mx=Math.max(...isi),kol=(w-20)/nb,sub=Math.max(1,Math.round(Math.sqrt(kol*mx/(h-130)*1))),s=Math.min(kol/sub,(h-120)/Math.ceil(mx/sub)),y0=h-44,X=v=>10+(v-a0)/lb*kol;
+      SAPU.forEach((q,i)=>{const[b,n]=bin[i];P.push({x:10+b*kol+(n%sub+.5)*s+(kol-sub*s)/2,y:y0-(Math.floor(n/sub)+.5)*s,r:s*.42,b:0,c:q.d>0?WR.TP:WR.FP,i:`Efisiensi AC ${id(q.ea*100)}%, DC ${id(q.ed*100)}%, siaga inverter ${id(q.pa)} W, adaptor ${id(q.ad*100)}%: AC ${id(q.A,1)} Wh, DSRC ${id(q.C,1)} Wh.`})});
+      const m=SAPU.filter(q=>q.d>0).length;bukti.garis.push([X(0),62,X(0),y0+6]);J(hp?`${1152-m} boros`:`DSRC lebih boros: ${1152-m}`,hp?w*.2:Math.max(128,X(0)/2),30,'#a33a1a',0);J(hp?`${m} hemat`:`DSRC lebih hemat: ${m}`,hp?w*.72:X(0)+(w-X(0))/2,30,'#0c5a46',0);J('boros '+id(-a0,0)+'%',hp?28:36,h-14,'#3c6153',2);J('impas',hp?X(0)+14:X(0)+10,h-14,'#3c6153',2);J('hemat '+id(a1,0)+'%',w-36,h-14,'#3c6153',2)}
+  while(bukti.p.length<1152)bukti.p.push({x:w/2,y:h/2,r:0,c:[45,143,108],b:0,x1:w/2,y1:h/2,r1:0,c1:[45,143,108]});
+  bukti.p.forEach((q,i)=>{const t=P[i];q.x0=q.x;q.y0=q.y;q.r0=q.r;q.c0=q.c.slice();q.i=t&&t.i;if(t){q.x1=t.x;q.y1=t.y;q.r1=t.r;q.c1=t.c;q.b=t.b}else q.r1=0});bukti.u=TENANG.matches?1:0;bukti.gambar=true;bukti.sorot=-1}
+function gambarBukti(dt){if(!bukti.gambar||!bukti.c)return;bukti.u=Math.min(1,bukti.u+dt/1.05);const g=bukti.c,w=bukti.w,h=bukti.h;g.setTransform(bukti.d,0,0,bukti.d,0,0);g.clearRect(0,0,w,h);
+  g.strokeStyle='#0b2f26';g.lineWidth=1.5;for(const[a,b,c,d]of bukti.garis){g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()}
+  for(let i=0;i<bukti.p.length;i++){const q=bukti.p[i],u=halus(0,1,clamp(bukti.u*1.5-(i%97)/97*.5));q.x=lerp(q.x0,q.x1,u);q.y=lerp(q.y0,q.y1,u);q.r=lerp(q.r0,q.r1,u);for(let k=0;k<3;k++)q.c[k]=lerp(q.c0[k],q.c1[k],u);if(q.r<.3)continue;g.fillStyle=`rgb(${q.c.map(Math.round)})`;if(q.b){jalurBintang(g,q.x,q.y,q.r);g.fill()}else{g.beginPath();g.arc(q.x,q.y,q.r,0,6.3);g.fill()}}
+  if(bukti.sorot>=0){const q=bukti.p[bukti.sorot];g.strokeStyle='#0b2f26';g.lineWidth=2;g.beginPath();g.arc(q.x,q.y,Math.max(7,q.r+3),0,6.3);g.stroke()}
+  g.textAlign='center';for(const[t,x,y,c,j,wr]of bukti.judul){g.font=j===2?`400 ${w<560?10.5:13}px "Readex Pro",sans-serif`:j?`500 ${w<560?11.5:14.5}px "Readex Pro",sans-serif`:`700 ${w<560?17:22}px "El Messiri",Georgia`;if(wr){const l=g.measureText(t).width;g.fillStyle=`rgb(${wr})`;g.beginPath();g.arc(x-l/2-9,y-4,5,0,6.3);g.fill()}g.fillStyle=c;g.fillText(t,x,y)}
+  if(bukti.u>=1)bukti.gambar=false}
+function pilihBukti(t,m){const k=KASUS[t];bukti.t=t;bukti.m=k.sub.length?(k.sub.some(a=>a[0]===m)?m:k.sub[0][0]):null;$$('[data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
+  $('#subBukti').innerHTML=k.sub.map(([a,n])=>`<button class="btn" data-m="${a}" aria-pressed="${a===bukti.m}">${n}</button>`).join('');$$('#subBukti [data-m]').forEach(b=>b.onclick=()=>{const q=b.dataset.m;pilihBukti(t,q);$(`#subBukti [data-m="${q}"]`).focus({preventScroll:true})});
+  const x=k.sub.length?k.teks[bukti.m]:k.teks;$('#titikTeks').innerHTML=`<h3>${x[0]}</h3><p>${x[1]}</p><p id="titikInfo" style="font-size:.85rem;color:#3c6153;min-height:5.2em">${k.kaki}</p>`;$('#titik').setAttribute('aria-label',x[0]+'. '+x[1]);if(bukti.c)ukurBukti(true)}
+function ukurBukti(gerak){const c=$('#titik'),hp=c.clientWidth<560;c.style.height=(hp?{konteks:215,kasus:300,rugi:340}:{konteks:330,kasus:370,rugi:370})[bukti.t]+'px';bukti.w=c.clientWidth;bukti.h=c.clientHeight;bukti.d=Math.min(2,devicePixelRatio||1);c.width=bukti.w*bukti.d;c.height=bukti.h*bukti.d;bukti.c=c.getContext('2d');susunBukti();if(gerak!==true)bukti.u=1}
+$$('[data-t]').forEach((b,i,s)=>{b.onclick=()=>pilihBukti(b.dataset.t,b.dataset.t==='konteks'?'ac':'kosong');b.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){const n=s[(i+d+s.length)%s.length];n.focus();n.click()}})});
+{const f=e=>{const r=$('#titik').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let b=-1,j=22;bukti.p.forEach((q,i)=>{if(!q.i||q.r<.3)return;const l=Math.hypot(q.x-x,q.y-y);if(l<j){j=l;b=i}});if(b!==bukti.sorot){bukti.sorot=b;bukti.gambar=true;$('#titikInfo').textContent=b>=0?bukti.p[b].i:KASUS[bukti.t].kaki}};$('#titik').addEventListener('pointermove',f);$('#titik').addEventListener('pointerdown',f)}
+pilihBukti('konteks','ac');
+addEventListener('load',()=>{ukurBukti();(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{ukurBukti()});let w=innerWidth,t=performance.now();addEventListener('resize',()=>{if(innerWidth!==w){w=innerWidth;ukurBukti()}});(function f(n){gambarBukti(clamp((n-t)/1000,0,.05));t=n;requestAnimationFrame(f)})(t)});
+</script>
+<script>
+/* Pemuat: memilih CDN yang bisa dijangkau, lalu menjalankan aplikasi.
+   Semua kode ada di berkas ini; hanya three.js dan huruf yang diambil dari CDN. */
+(function(){
+  var V='0.170.0', cdn=['https://cdn.jsdelivr.net/npm/three@'+V+'/','https://unpkg.com/three@'+V+'/'];
+  var teks=document.getElementById('muatTeks');
+  window.gagalMuat=function(p){teks.textContent=p;document.querySelector('#muat svg').style.display='none';
+    if(!document.getElementById('lewati')){var b=document.createElement('button');b.id='lewati';b.className='btn utama';b.textContent='Baca tanpa 3D';
+      b.onclick=function(){document.body.classList.add('tanpa3d');document.getElementById('muat').classList.add('usai')};document.getElementById('muat').appendChild(b)}};
+  function coba(i){
+    if(i>=cdn.length){gagalMuat('Pustaka 3D tidak bisa diunduh. Periksa koneksi internet, lalu muat ulang halaman ini.');return}
+    fetch(cdn[i]+'build/three.module.min.js',{mode:'cors'}).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(){
+      var m=document.createElement('script');m.type='importmap';
+      m.textContent=JSON.stringify({imports:{'three':cdn[i]+'build/three.module.min.js','three/addons/':cdn[i]+'examples/jsm/'}});
+      document.head.appendChild(m);
+      var a=document.createElement('script');a.type='module';a.textContent=document.getElementById('aplikasi').textContent;
+      document.body.appendChild(a);
+    }).catch(function(){coba(i+1)});
+  }
+  window.addEventListener('DOMContentLoaded',function(){coba(0)});
+})();
+</script>
+<script type="text/plain" id="aplikasi">
+import * as THREE from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {Pass,FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {Reflector} from 'three/addons/objects/Reflector.js';
+
+/* ───────── Alat bantu ───────── */
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const redam=(a,b,k,dt)=>lerp(a,b,1-Math.exp(-k*dt));
+const jamTeks=h=>{let m=Math.round(((h%24)+24)%24*60)%1440;return String(Math.floor(m/60)).padStart(2,'0')+'.'+String(m%60).padStart(2,'0')};
+let benih=7; const acak=()=>(benih=(benih*16807)%2147483647)/2147483647;
+const WARNA={zamrud:0x0c6b50,tua:0x06342a,emas:0xd9b56c,marmer:0xe9ece0,ac:0x6fa0ee,dc:0x35d79b,foton:0xffc860,bata:0xff5a36,putih:0xffffff};
+
+const N={vs:24,ambang:21.6,uji:117.7,r1:.05,r2:.6};
+const PENUH=Mesin.select('DUAL','HEALTHY',.8,.95,1200).p; // dua paket layanan dan dua pompa
+const selang=h=>h>=18&&h<22?Math.floor((h-18)/.25):-1;
+
+/* ───────── Penyaji ───────── */
+const canvas=$('#gl'); let R;
+try{R=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'})}
+catch(e){gagalMuat('Peramban ini tidak mendukung WebGL, jadi adegan 3D tidak bisa tampil.');throw e}
+R.shadowMap.enabled=true; R.shadowMap.type=THREE.PCFSoftShadowMap;
+R.toneMapping=THREE.ACESFilmicToneMapping; R.toneMappingExposure=1.1;
+const ANISO=Math.min(8,R.capabilities.getMaxAnisotropy());
+
+/* ───────── Tekstur geometri Islami, digambar dengan kode ───────── */
+function kanvas(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);return c}
+function teks(c,srgb=true,rep=1){const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANISO;return t}
+// Ubin bintang delapan dan silang: pola klasik yang ujungnya saling bertemu
+function ubin({silang,bintang,garis,tengah,tebal=6}){return kanvas(512,512,(g,w)=>{
+  g.fillStyle=silang;g.fillRect(0,0,w,w);
+  const c=w/2;jalurBintang(g,c,c,c);g.fillStyle=bintang;g.fill();
+  if(tengah){jalurBintang(g,c,c,c*.56);g.fillStyle=tengah;g.fill()}
+  g.lineJoin='miter';g.strokeStyle=garis;g.lineWidth=tebal;
+  for(const[x,y]of[[c,c],[c-w,c],[c+w,c],[c,c-w],[c,c+w]]){jalurBintang(g,x,y,c);g.stroke()}
+  if(tengah){jalurBintang(g,c,c,c*.56);g.lineWidth=tebal*.6;g.stroke()}
+})}
+function kisi(tebal=34){return kanvas(256,256,(g,w)=>{ // masyrabiyah: putih = kayu, hitam = lubang
+  g.fillStyle='#000';g.fillRect(0,0,w,w);g.strokeStyle='#fff';g.lineWidth=tebal;const c=w/2;
+  for(const[x,y]of[[c,c],[c-w,c],[c+w,c],[c,c-w],[c,c+w]]){jalurBintang(g,x,y,c);g.stroke()}
+  g.lineWidth=tebal*.55;for(const[x,y]of[[0,0],[w,0],[0,w],[w,w]]){jalurBintang(g,x,y,c*.42);g.stroke()}
+  jalurBintang(g,c,c,c*.5);g.stroke();
+})}
+const T={
+  marmer:teks(ubin({silang:'#c9d6c8',bintang:'#e9ecdf',garis:'#b39b62',tebal:6})),
+  zamrud:teks(ubin({silang:'#0a4a3a',bintang:'#0f6b52',tengah:'#0a4a3a',garis:'#cfae68',tebal:7})),
+  gelap:teks(ubin({silang:'#073127',bintang:'#0a4234',tengah:'#083a2e',garis:'#8d7743',tebal:5})),
+  kisi:teks(kisi(),false), kisiTipis:teks(kisi(20),false),
+  panel:teks(kanvas(512,512,(g,w)=>{g.fillStyle='#c9d3d6';g.fillRect(0,0,w,w);const n=4,s=w/n;for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+    const x=i*s+5,y=j*s+5,q=s-10,b=16;const gr=g.createLinearGradient(x,y,x+q,y+q);gr.addColorStop(0,'#0f2a4e');gr.addColorStop(.5,'#0b1f3d');gr.addColorStop(1,'#12325a');g.fillStyle=gr;
+    g.beginPath();g.moveTo(x+b,y);g.lineTo(x+q-b,y);g.lineTo(x+q,y+b);g.lineTo(x+q,y+q-b);g.lineTo(x+q-b,y+q);g.lineTo(x+b,y+q);g.lineTo(x,y+q-b);g.lineTo(x,y+b);g.fill();
+    g.fillStyle='rgba(205,220,230,.75)';for(const k of[.25,.5,.75])g.fillRect(x+q*k-1.5,y,3,q);g.fillStyle='rgba(205,220,230,.2)';for(let k=8;k<q;k+=9)g.fillRect(x,y+k,q,1)}})),
+  derau:teks(kanvas(256,256,(g,w)=>{const d=g.createImageData(w,w);for(let i=0;i<d.data.length;i+=4){const v=205+acak()*50;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}g.putImageData(d,0,0)}),false),
+  pelepah:teks(kanvas(128,512,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);g.strokeStyle='#fff';g.lineWidth=7;g.beginPath();g.moveTo(w/2,0);g.lineTo(w/2,h);g.stroke();g.lineWidth=6;
+    for(let y=6;y<h;y+=11){const l=Math.sin(Math.PI*clamp(y/h*.93+.05))*w*.52;g.beginPath();g.moveTo(w/2-l,y-26);g.lineTo(w/2,y);g.lineTo(w/2+l,y-26);g.stroke()}}),false),
+  halo:teks(kanvas(128,128,(g,w)=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.25,'rgba(255,255,255,.45)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,w,w)}))
+};
+T.halo.wrapS=T.halo.wrapT=THREE.ClampToEdgeWrapping;
+const ulang=(t,a,b=a)=>{const q=t.clone();q.repeat.set(a,b);q.needsUpdate=true;return q};
+
+/* ───────── Bahan ───────── */
+const std=(o)=>new THREE.MeshStandardMaterial(o), fis=(o)=>new THREE.MeshPhysicalMaterial(o);
+const nyala=(w,k=1)=>{const m=new THREE.MeshBasicMaterial({color:w});m.color.multiplyScalar(k);return m};
+const B={
+  plester:std({color:0xe6e6da,roughness:.86,map:ulang(T.derau,.35)}),
+  marmer:std({color:0xdfe3d8,roughness:.42}),
+  emas:std({color:0xd2a552,metalness:1,roughness:.27}),
+  emasKusam:std({color:0xb8934f,metalness:.9,roughness:.45}),
+  zamrud:fis({color:0x084a38,roughness:.42,clearcoat:.5,clearcoatRoughness:.25}),
+  gelap:std({color:0x0a2b23,roughness:.55,metalness:.25}),
+  hitam:std({color:0x10201c,roughness:.6,metalness:.3}),
+  baja:std({color:0xb9c4c4,metalness:.95,roughness:.32}),
+  tembaga:std({color:0xc77b48,metalness:1,roughness:.32}),
+  pcb:std({color:0x0a5540,roughness:.5,metalness:.1}),
+  kaca:fis({color:0xdff3ea,roughness:.05,metalness:0,transparent:true,opacity:.2,clearcoat:1,depthWrite:false,side:THREE.DoubleSide}),
+  kayu:std({color:0x5b3d22,roughness:.7})
+};
+
+/* ───────── Bentuk dasar ───────── */
+function mesh(g,m,x=0,y=0,z=0,o={}){const q=new THREE.Mesh(g,m);q.position.set(x,y,z);q.castShadow=o.cast!==false;q.receiveShadow=o.recv!==false;return q}
+const kotak=(w,h,d,m,x,y,z,o)=>mesh(new THREE.BoxGeometry(w,h,d),m,x,y,z,o);
+const bulat=(w,h,d,r,m,x,y,z,o)=>mesh(new RoundedBoxGeometry(w,h,d,3,r),m,x,y,z,o);
+const silinder=(a,b,h,m,x,y,z,n=32,o)=>mesh(new THREE.CylinderGeometry(a,b,h,n),m,x,y,z,o);
+// Lengkung runcing dua pusat
+function lengkung(w,h,n=14,geserX=0,dasar=0){const a=w/2,c=a*.45,r=a+c,naik=Math.sqrt(r*r-c*c),s=h-naik,p=[[-a,0],[-a,s]];
+  const t0=Math.acos(-c/r);for(let i=1;i<=n;i++){const t=Math.PI-(Math.PI-t0)*i/n;p.push([c+Math.cos(t)*r,s+Math.sin(t)*r])}
+  const kiri=p.slice(),kanan=kiri.slice(0,-1).reverse().map(q=>[-q[0],q[1]]);
+  return kiri.concat(kanan).map(q=>new THREE.Vector2(q[0]+geserX,q[1]+dasar))}
+function dinding(p,t,tebal,lubang){const s=new THREE.Shape([new THREE.Vector2(-p/2,0),new THREE.Vector2(p/2,0),new THREE.Vector2(p/2,t),new THREE.Vector2(-p/2,t)]);
+  for(const l of lubang)s.holes.push(new THREE.Path(lengkung(l.w,l.h,14,l.x,l.y||.001).reverse()));
+  const g=new THREE.ExtrudeGeometry(s,{depth:tebal,bevelEnabled:false});g.translate(0,0,-tebal/2);return g}
+function bingkai(w,h,b,tebal){const s=new THREE.Shape(lengkung(w+b*2,h+b*1.3));s.holes.push(new THREE.Path(lengkung(w,h-.002,14,0,.002).reverse()));return new THREE.ExtrudeGeometry(s,{depth:tebal,bevelEnabled:false})}
+const isiLengkung=(w,h)=>new THREE.ShapeGeometry(new THREE.Shape(lengkung(w,h)));
+function bintangBentuk(r,k=.7654,n=8){const s=new THREE.Shape();for(let i=0;i<n*2;i++){const a=i*Math.PI/n,q=i%2?r*k:r;s[i?'lineTo':'moveTo'](Math.cos(a)*q,Math.sin(a)*q)}s.closePath();return s}
+function massal(g,m,daftar,o={}){const q=new THREE.InstancedMesh(g,m,daftar.length),d=new THREE.Object3D();daftar.forEach((e,i)=>{d.position.set(e[0],e[1],e[2]);d.rotation.set(e[4]||0,e[3]||0,e[5]||0);d.scale.setScalar(e[6]||1);d.updateMatrix();q.setMatrixAt(i,d.matrix)});q.castShadow=o.cast!==false;q.receiveShadow=o.recv!==false;return q}
+function halo(w,s,k=1){const m=new THREE.SpriteMaterial({map:T.halo,color:w,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,fog:false});m.color.multiplyScalar(k);const q=new THREE.Sprite(m);q.scale.setScalar(s);return q}
+
+/* ───────── Lingkungan pantul ───────── */
+const PM=new THREE.PMREMGenerator(R);
+function studio({dinding=0x0a3b30,lantai=0x062a22,atas=3.2,sisi=2.4,hangat=0xffd9a0,dingin=0xbfe8dc}={}){
+  const s=new THREE.Scene(),m=new THREE.Mesh(new THREE.BoxGeometry(20,12,20),[dinding,dinding,dinding,lantai,dinding,dinding].map(c=>new THREE.MeshBasicMaterial({color:c,side:THREE.BackSide})));s.add(m);
+  const l=(w,h,c,k,x,y,z)=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(k),side:THREE.DoubleSide}));q.position.set(x,y,z);q.lookAt(0,0,0);s.add(q)};
+  l(8,8,0xffffff,atas,0,5.8,0);l(3,7,hangat,sisi*1.6,9,1,3);l(3,7,dingin,sisi,-9,1,-2);l(9,1.2,hangat,sisi,0,2,-9.5);l(6,1,dingin,sisi,2,3,9.5);
+  const t=PM.fromScene(s,.03).texture;return t}
+
+/* ───────── Aliran: pipa kaca dengan muatan yang bergerak ───────── */
+function lintasan(titik,r=.5){const p=titik.map(q=>V(...q)),c=new THREE.CurvePath();let awal=p[0];
+  for(let i=1;i<p.length-1;i++){const a=p[i-1],b=p[i],d=p[i+1],k=Math.min(r,b.distanceTo(a)/2,b.distanceTo(d)/2);
+    const s=b.clone().add(a.clone().sub(b).setLength(k)),e=b.clone().add(d.clone().sub(b).setLength(k));
+    if(awal.distanceTo(s)>1e-3)c.add(new THREE.LineCurve3(awal,s));c.add(new THREE.QuadraticBezierCurve3(s,b,e));awal=e}
+  c.add(new THREE.LineCurve3(awal,p[p.length-1]));return c}
+class Aliran{
+  constructor(induk,titik,{warna=WARNA.dc,r=.1,n=14,laju=2.2,besar=.09,pipa=true,sudut=.5,terang=1.45,redup=.08}={}){
+    this.c=titik.isCurve||titik.getPointAt?titik:lintasan(titik,sudut);this.p=this.c.getLength();this.seg=Math.max(24,Math.round(this.p*9));
+    this.laju=laju;this.n=n;this.h=0;this.e=0;this.nyala=false;this.kuat=1;this.f=0;this.warna=new THREE.Color(warna);
+    this.lut=[];for(let i=0;i<=240;i++)this.lut.push(this.c.getPointAt(i/240));
+    if(pipa){this.luar=mesh(new THREE.TubeGeometry(this.c,this.seg,r,12),fis({color:0xcfe9df,roughness:.08,transparent:true,opacity:.22,depthWrite:false,clearcoat:1}),0,0,0,{cast:false});induk.add(this.luar);
+      this.intiG=new THREE.TubeGeometry(this.c,this.seg,r*.42,8);this.inti=mesh(this.intiG,nyala(warna,terang*.55),0,0,0,{cast:false,recv:false});induk.add(this.inti);
+      this.bayang=mesh(new THREE.TubeGeometry(this.c,this.seg,r*.3,6),nyala(warna,redup),0,0,0,{cast:false,recv:false});induk.add(this.bayang)}
+    this.m=new THREE.InstancedMesh(new THREE.SphereGeometry(besar,10,8),nyala(warna,terang),n);this.m.frustumCulled=false;induk.add(this.m);this.d=new THREE.Object3D()}
+  hidup(b){if(b&&!this.nyala){this.h=0;this.e=0}this.nyala=b}
+  penuh(b){this.nyala=b;this.h=b?1:0;this.e=0}
+  get sampai(){return this.nyala&&this.h>=1}
+  titik(u){return this.lut[Math.round(clamp(u)*240)]}
+  maju(dt){const v=this.laju*this.kuat/this.p;
+    if(this.nyala)this.h=Math.min(1,this.h+dt*Math.max(v,.5)*1.3);else if(this.h>0){this.e+=dt*Math.max(v,.6)*1.6;if(this.e>=1)this.h=this.e=0}
+    this.f=(this.f+dt*v)%1;
+    if(this.inti){const a=Math.round(this.e*this.seg),b=Math.round(this.h*this.seg);this.intiG.setDrawRange(a*48,Math.max(0,b-a)*48);this.inti.visible=b>a}
+    for(let i=0;i<this.n;i++){const u=(this.f+i/this.n)%1,ada=u<this.h&&u>=this.e;this.d.position.copy(this.titik(u));this.d.scale.setScalar(ada?1:0);this.d.updateMatrix();this.m.setMatrixAt(i,this.d.matrix)}
+    this.m.instanceMatrix.needsUpdate=true}
+}
+
+/* ───────── Ruang: adegan, kamera orbit, label ───────── */
+const ruang={}, urutan=[];
+class Ruang{
+  constructor(nama,{target=[0,1,0],lihat=[.5,1.15],muat=[10,6],phi=[.35,1.5],fov=32,theta=null,melayang=.06}={}){
+    this.nama=nama;this.el=document.getElementById(nama);this.panggung=this.el.querySelector('.stage');
+    this.s=new THREE.Scene();this.k=new THREE.PerspectiveCamera(fov,1,.1,900);this.t=V(...target);this.muat=muat;
+    this.th=this.th2=lihat[0];this.ph=this.ph2=lihat[1];this.awal=lihat;this.batasPhi=phi;this.batasTh=theta;this.z=this.z2=1;this.melayang=melayang;this.label=[];this.sentuh=-9;this.klik=null;
+    ruang[nama]=this;urutan.push(this);this.pasangOrbit();const a=document.createElement('div');a.className='alat';a.innerHTML='<button aria-label="Perbesar">+</button><button aria-label="Perkecil">−</button><button aria-label="Kembalikan sudut pandang">Awal</button>';const[p,m,o]=a.children;p.onclick=()=>this.z2=clamp(this.z2*.82,.45,1.5);m.onclick=()=>this.z2=clamp(this.z2/.82,.45,1.5);o.onclick=()=>{this.z2=1;[this.th2,this.ph2]=this.awal};this.panggung.after(a)}
+  tanda(teks,pos,{kelas='',tampak=null}={}){const el=document.createElement('div');el.className='lab '+kelas;el.innerHTML=teks;$('#labels').append(el);const l={el,pos:pos.isObject3D?pos:V(...pos),tampak,a:0,w:0};this.label.push(l);return l}
+  pasangOrbit(){const p=this.panggung;let x=0,y=0,on=false,jauh=0;
+    p.addEventListener('pointerdown',e=>{on=true;x=e.clientX;y=e.clientY;jauh=0;p.setPointerCapture(e.pointerId)});
+    p.addEventListener('pointermove',e=>{if(!on){this.arah&&this.arah(e);return}const dx=e.clientX-x,dy=e.clientY-y;x=e.clientX;y=e.clientY;jauh+=Math.abs(dx)+Math.abs(dy);
+      this.putar(-dx*.006,e.pointerType==='touch'?0:-dy*.004)});
+    const lepas=e=>{if(on&&jauh<7&&e.type==='pointerup'&&this.klik)this.klik(e);on=false};
+    p.addEventListener('pointerup',lepas);p.addEventListener('pointercancel',lepas);
+    p.addEventListener('keydown',e=>{const k={ArrowLeft:[-.18,0],ArrowRight:[.18,0],ArrowUp:[0,-.1],ArrowDown:[0,.1]}[e.key];if(k){e.preventDefault();this.putar(...k)}})}
+  putar(a,b){this.sentuh=waktu;this.th2+=a;this.ph2=clamp(this.ph2+b,...this.batasPhi);if(this.batasTh)this.th2=clamp(this.th2,...this.batasTh)}
+  sinar(e){const r=this.kotak||{},x=e.clientX/lebar*2-1,y=-(e.clientY/tinggi)*2+1;const c=new THREE.Raycaster();c.setFromCamera(new THREE.Vector2(x,y),this.k);return c}
+  tata(){ // letak panggung saat bagian ini berada di posisi istirahat
+    const H=tinggi,sr=this.el.getBoundingClientRect(),pr=this.panggung.getBoundingClientRect(),atas=Math.max(0,sr.height-H);
+    this.kt={x:pr.left,y:pr.top-sr.top-atas,w:pr.width,h:pr.height}}
+  kamera(dt){
+    if(!this.kt)this.tata();const q=this.kt,H=tinggi,Wd=lebar;
+    const diam=waktu-this.sentuh>5&&!TENANG.matches?Math.sin(waktu*.16)*this.melayang:0;
+    this.th=redam(this.th,this.th2+diam,5,dt);this.ph=redam(this.ph,this.ph2,5,dt);this.z=redam(this.z,this.z2,3,dt);
+    const f=Math.tan(this.k.fov*Math.PI/360),as=Wd/H,j=Math.max(this.muat[1]/2/f/(q.h/H),this.muat[0]/2/f/as/(q.w/Wd))*this.z;
+    this.k.position.set(this.t.x+Math.sin(this.th)*Math.sin(this.ph)*j,this.t.y+Math.cos(this.ph)*j,this.t.z+Math.cos(this.th)*Math.sin(this.ph)*j);
+    const kb=this.s.userData.jari,kj=this.s.userData.jauh;if(kj){this.s.fog.near=j+kj[0];this.s.fog.far=j+kj[1]}if(kb){this.s.fog.near=j+kb*.5;this.s.fog.far=j+kb*3.4}
+    this.k.aspect=as;this.k.lookAt(this.t);this.jarak=j;
+    this.k.setViewOffset(Wd,H,Wd/2-(q.x+q.w/2),H/2-(q.y+q.h/2),Wd,H)}
+  aturLabel(kuat){const v=new THREE.Vector3();for(const l of this.label){const t=kuat>.01&&(!l.tampak||l.tampak());const a=t?kuat:0;
+      if(a!==l.a){l.el.style.opacity=a;l.a=a}if(!a)continue;
+      if(l.pos.isObject3D)l.pos.getWorldPosition(v);else v.copy(l.pos);v.project(this.k);
+      if(v.z>1){l.el.style.opacity=0;l.a=0;continue}
+      if(!l.w)l.w=l.el.offsetWidth,l.t=l.el.offsetHeight;
+      const x=clamp((v.x*.5+.5)*lebar,l.w/2+6,lebar-l.w/2-6),y=(-v.y*.5+.5)*tinggi;
+      l.el.style.transform=`translate(${(x-l.w/2).toFixed(1)}px,${(y-l.t-14).toFixed(1)}px)`}}
+}
+
+/* ───────── Peralihan antar-ruang: kisi bintang delapan yang membuka ───────── */
+let lebar=innerWidth,tinggi=innerHeight,waktu=0;
+class LewatBintang extends Pass{
+  constructor(){super();const o={type:THREE.HalfFloatType,samples:HP.matches?2:4};
+    this.a=new THREE.WebGLRenderTarget(4,4,o);this.b=new THREE.WebGLRenderTarget(4,4,o);
+    this.m=new THREE.ShaderMaterial({uniforms:{a:{value:this.a.texture},b:{value:this.b.texture},p:{value:0},as:{value:1}},depthTest:false,depthWrite:false,
+      vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+      fragmentShader:`varying vec2 u;uniform sampler2D a,b;uniform float p,as;
+      void main(){vec3 A=texture2D(a,u).rgb;vec3 c=A;
+        if(p>0.){vec2 q=u*vec2(as,1.)*4.5;vec2 s=fract(q)-.5;vec2 i=(floor(q)+.5)/4.5;
+          float d=max(abs(s.x),abs(s.y));float e=max(abs(s.x+s.y),abs(s.x-s.y))*.70711;float b8=min(d,e);
+          float t=clamp(p*1.75-i.y*.62-.06,0.,1.);float r=t*t*(3.-2.*t)*.52;
+          vec3 B=texture2D(b,u).rgb;float m=smoothstep(r+.006,r-.006,b8);if(r<=.001)m=0.;
+          float g=smoothstep(.03,.0,abs(b8-r))*step(.004,r)*(1.-smoothstep(.46,.52,r));
+          c=mix(A,B,m)+vec3(1.5,1.02,.48)*g*.8;}
+        vec2 w=u-.5;c*=1.-dot(w,w)*.3;gl_FragColor=vec4(min(c,vec3(5.)),1.);}`});
+    this.q=new FullScreenQuad(this.m);this.ra=null;this.rb=null}
+  setSize(w,h){this.a.setSize(w,h);this.b.setSize(w,h);this.m.uniforms.as.value=w/h}
+  render(r,tulis){const s=r.toneMapping;r.toneMapping=THREE.NoToneMapping;
+    r.setRenderTarget(this.a);r.clear();r.render(this.ra.s,this.ra.k);
+    const p=this.rb?this.m.uniforms.p.value:0;if(p>0){r.setRenderTarget(this.b);r.clear();r.render(this.rb.s,this.rb.k)}
+    if(!this.rb)this.m.uniforms.p.value=0;r.toneMapping=s;r.setRenderTarget(tulis);this.q.render(r)}
+}
+const komposer=new EffectComposer(R,new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType}));
+const lewat=new LewatBintang(),mekar=new UnrealBloomPass(new THREE.Vector2(4,4),.42,.55,1.05);
+komposer.addPass(lewat);komposer.addPass(mekar);komposer.addPass(new OutputPass());
+let pr=Math.min(devicePixelRatio||1,HP.matches?1.5:1.75);
+function ukur(){lebar=document.documentElement.clientWidth;const t=canvas.clientHeight||innerHeight;tinggi=t;R.setPixelRatio(pr);R.setSize(lebar,t,false);komposer.setPixelRatio(pr);komposer.setSize(lebar,t);
+  for(const r of urutan)r.tata();for(const r of urutan)for(const l of r.label)l.w=0}
+/* ───────── Masjid ───────── */
+function kubah(r,{rusuk=16,m=B.zamrud}={}){const g=new THREE.Group(),c=new THREE.CubicBezierCurve(new THREE.Vector2(r,0),new THREE.Vector2(r*1.24,r*.56),new THREE.Vector2(r*.5,r*1.02),new THREE.Vector2(.02,r*1.42)),p=c.getPoints(40);
+  g.add(mesh(new THREE.LatheGeometry(p,64),m));
+  const kur=new THREE.CatmullRomCurve3(p.map(q=>V(q.x+.015,q.y,0)));
+  g.add(massal(new THREE.TubeGeometry(kur,36,r*.014,5),B.emas,Array.from({length:rusuk},(_,i)=>[0,0,0,i*Math.PI*2/rusuk])));
+  g.add(mesh(new THREE.TorusGeometry(r*1.01,r*.035,10,64).rotateX(Math.PI/2),B.emas,0,.02,0));
+  const y=r*1.4,f=r*.11;for(const[k,q]of[[0,1],[1.5,.72],[2.6,.5]])g.add(mesh(new THREE.SphereGeometry(f*q,16,12),B.emas,0,y+f*k,0));
+  g.add(silinder(f*.12,f*.2,f*5,B.emas,0,y+f*3,0,8));
+  const s=new THREE.Shape();s.absarc(0,0,f*1.5,Math.PI*.73,Math.PI*2.27,false);s.absarc(0,f*.45,f*1.2,Math.PI*.19,-Math.PI*1.19,true);
+  const b=mesh(new THREE.ExtrudeGeometry(s,{depth:f*.35,bevelEnabled:false}),B.emas,0,y+f*6.6,-f*.17);g.add(b);return g}
+
+function menara(t=17){const g=new THREE.Group(),mz=std({map:ulang(T.zamrud,6,.6),roughness:.35});
+  g.add(kotak(2.7,4.6,2.7,B.plester,0,2.3,0));g.add(kotak(2.95,.35,2.95,B.marmer,0,4.75,0));g.add(kotak(2.78,.7,2.78,mz,0,4.1,0,{cast:false}));
+  const okt=(a,b,h,m,y)=>{const q=silinder(a,b,h,m,0,y,0,8);q.rotation.y=Math.PI/8;g.add(q);return q};
+  const h1=t-8.6;okt(1.05,1.22,h1,B.plester,4.9+h1/2);okt(1.1,1.12,.55,mz,4.9+h1-.6);
+  const yb=4.9+h1;okt(1.75,1.1,.7,B.marmer,yb+.35);okt(1.78,1.78,.14,B.emasKusam,yb+.76);
+  g.add(massal(new THREE.CylinderGeometry(.035,.035,.62,6),B.emas,Array.from({length:24},(_,i)=>[Math.cos(i*Math.PI/12)*1.62,yb+1.1,Math.sin(i*Math.PI/12)*1.62])));
+  g.add(mesh(new THREE.TorusGeometry(1.62,.045,6,48).rotateX(Math.PI/2),B.emas,0,yb+1.42,0));
+  const cor=massal(new THREE.ConeGeometry(.34,.6,16,1,true).rotateX(-Math.PI/2),std({color:0xd6d2c0,metalness:.6,roughness:.4,side:THREE.DoubleSide}),[0,1,2,3].map(i=>[Math.sin(i*Math.PI/2)*1.15,yb+1.75,Math.cos(i*Math.PI/2)*1.15,i*Math.PI/2]));g.add(cor);
+  okt(.72,.8,2.3,B.plester,yb+1.9);okt(1,1,.16,B.marmer,yb+3.1);const k=kubah(.84,{rusuk:8});k.position.y=yb+3.2;g.add(k);g.userData.corong=yb+1.75;return g}
+
+function panelSurya(w,h,mat){const g=new THREE.Group();g.add(kotak(w,.09,h,B.baja,0,0,0));const p=mesh(new THREE.PlaneGeometry(w-.1,h-.1).rotateX(-Math.PI/2),mat,0,.052,0,{cast:false});g.add(p);return g}
+
+function masjid({ringkas=false}={}){
+  const g=new THREE.Group(),api={g};
+  const mz=std({map:ulang(T.zamrud,.62),roughness:.34,metalness:.05}),mt=std({map:ulang(T.marmer,.36),roughness:.5});
+  const cahaya=new THREE.MeshBasicMaterial({color:0xffb765,map:teks(kanvas(64,128,(c,w,h)=>{const r=c.createLinearGradient(0,0,0,h);r.addColorStop(0,'#8a4f1c');r.addColorStop(.35,'#e8a650');r.addColorStop(1,'#ffdc9c');c.fillStyle=r;c.fillRect(0,0,w,h)}))});cahaya.map.repeat.set(1/2.2,1/4.4);
+  const kisiM=std({color:0xa9834a,alphaMap:ulang(T.kisi,1.15),alphaTest:.5,side:THREE.DoubleSide,roughness:.5,metalness:.35});
+  // Alas bertingkat
+  g.add(mesh(new THREE.BoxGeometry(25,.5,23),B.marmer,0,.25,1));g.add(mesh(new THREE.BoxGeometry(23.4,.5,21.4),B.marmer,0,.7,1));
+  const at=mesh(new THREE.PlaneGeometry(23.2,21.2).rotateX(-Math.PI/2),std({map:ulang(T.marmer,12,11),roughness:.35}),0,.956,1,{cast:false});g.add(at);
+  const Y=.95,Lx=17,Lz=13,H=6.4;
+  // Dinding utama dengan lengkung, kisi, dan cahaya dari dalam
+  const sisi=(p,n,x,z,ry)=>{const q=new THREE.Group();q.position.set(x,Y,z);q.rotation.y=ry;const s=p/n,w=s*.6,h=4.3,l=Array.from({length:n},(_,i)=>({w,h,x:-p/2+s*(i+.5)}));
+    q.add(mesh(dinding(p,H,.6,l),B.plester));
+    const f=bingkai(w,h,.14,.12),c=isiLengkung(w,h);
+    q.add(massal(f,B.emasKusam,l.map(a=>[a.x,0,.27])));
+    q.add(massal(c,cahaya,l.map(a=>[a.x,0,-.32]),{cast:false,recv:false}));
+    q.add(massal(c,kisiM,l.map(a=>[a.x,0,-.12]),{cast:false}));
+    for(let i=0;i<=n;i++)q.add(kotak(.42,H,.22,B.marmer,-p/2+s*i,H/2,.36));
+    const fr=mesh(new THREE.PlaneGeometry(p-.3,1.05),mz,0,H-1.12,.315,{cast:false});fr.geometry.attributes.uv.array.forEach((_,i,a)=>{a[i]*=i%2?1.65:(p-.3)*1.57});fr.material=std({map:T.zamrud,roughness:.34});q.add(fr);
+    g.add(q)};
+  sisi(Lx,5,0,Lz/2-1,0);sisi(Lx,5,0,-Lz/2-1,Math.PI);sisi(Lz,4,Lx/2,-1,Math.PI/2);sisi(Lz,4,-Lx/2,-1,-Math.PI/2);
+  g.add(kotak(Lx+1,.4,Lz+1,B.marmer,0,Y+H+.2,-1));g.add(kotak(Lx+.7,.16,Lz+.7,B.emasKusam,0,Y+H+.46,-1));
+  // Mahkota atap
+  const ms=new THREE.Shape(lengkung(.52,.85));const mg=new THREE.ExtrudeGeometry(ms,{depth:.2,bevelEnabled:false});const md=[];
+  for(let i=0;i<22;i++){const x=-Lx/2+.1+i*(Lx-.2)/21;md.push([x,Y+H+.5,Lz/2-1+.1],[x,Y+H+.5,-Lz/2-1.3])}
+  for(let i=1;i<16;i++){const z=-Lz/2-1.1+i*Lz/16;md.push([Lx/2+.05,Y+H+.5,z,Math.PI/2],[-Lx/2-.25,Y+H+.5,z,Math.PI/2])}
+  g.add(massal(mg,B.plester,md));
+  // Serambi depan
+  const sx=Lx+1.6,sh=5,sl=Array.from({length:7},(_,i)=>({w:sx/7*.74,h:4,x:-sx/2+sx/7*(i+.5)})),sg=new THREE.Group();sg.position.set(0,Y,Lz/2+2.7);
+  sg.add(mesh(dinding(sx,sh,.5,sl),B.plester));sg.add(massal(bingkai(sx/7*.74,4,.12,.1),B.emas,sl.map(a=>[a.x,0,.23])));g.add(sg);
+  for(const s of[-1,1]){const q=mesh(dinding(3.6,sh,.5,[{w:2.1,h:4,x:0}]),B.plester,s*(sx/2-.25),Y,Lz/2+.9);q.rotation.y=Math.PI/2;g.add(q)}
+  g.add(kotak(sx+.7,.36,4.9,B.marmer,0,Y+sh+.18,Lz/2+1.05));g.add(kotak(sx+.5,.13,4.7,B.emasKusam,0,Y+sh+.42,Lz/2+1.05));
+  // Lentera serambi
+  const lm=nyala(0xffc980,1);api.lentera=lm;const ld=sl.map(a=>[a.x,Y+3.1,Lz/2+1.2]);g.add(massal(new THREE.OctahedronGeometry(.2,0),lm,ld,{cast:false,recv:false}));g.add(massal(new THREE.CylinderGeometry(.015,.015,1.7,4),B.emas,ld.map(a=>[a[0],a[1]+1,a[2]]),{cast:false}));
+  // Kubah
+  const dr=silinder(4.25,4.4,1.9,B.plester,0,Y+H+1.4,-1,8);dr.rotation.y=Math.PI/8;g.add(dr);const dr2=silinder(4.5,4.5,.3,B.marmer,0,Y+H+2.45,-1,8);dr2.rotation.y=Math.PI/8;g.add(dr2);
+  const jw=isiLengkung(.95,1.3);g.add(massal(jw,cahaya,Array.from({length:16},(_,i)=>{const s=Math.floor(i/2)*Math.PI/4,o=i%2?.85:-.85,r=4.05;return[Math.sin(s)*r+Math.cos(s)*o,Y+H+.75,-1+Math.cos(s)*r-Math.sin(s)*o,s]}),{cast:false,recv:false}));
+  const kb=kubah(4.05,{rusuk:24});kb.position.set(0,Y+H+2.6,-1);g.add(kb);
+  // Menara
+  const mn=ringkas?[[-11.2,6.4]]:[[-11.4,6.6],[11.4,6.6]];api.corong=[];for(const[x,z]of mn){const m=menara(ringkas?17:18.5);m.position.set(x,.4,z);g.add(m);api.corong.push(V(x,.4+m.userData.corong,z))}
+  // Panel surya di atap serambi, menghadap ke depan
+  const pm=fis({map:T.panel,roughness:.16,metalness:.35,clearcoat:1,clearcoatRoughness:.04,emissive:0x2a6cff,emissiveIntensity:0});api.panelM=pm;api.panel=[];
+  for(let i=0;i<6;i++){const p=panelSurya(2.45,2.9,pm);p.position.set(-6.9+i*2.76,Y+sh+1.35,Lz/2+1.1);p.rotation.x=.42;g.add(p);api.panel.push(p);
+    for(const s of[-.9,.9]){g.add(kotak(.07,1.45,.07,B.baja,-6.9+i*2.76+s,Y+sh+1.1,Lz/2-.05));g.add(kotak(.07,.5,.07,B.baja,-6.9+i*2.76+s,Y+sh+.62,Lz/2+2.2))}}
+  // Lemari baterai dan kabel
+  g.add(bulat(1.5,1.7,.9,.08,B.gelap,9.3,Y+.85,Lz/2+2.2));const led=nyala(WARNA.dc,1);api.led=[];for(let i=0;i<5;i++){const m=nyala(WARNA.dc,1.6);api.led.push(m);g.add(mesh(new THREE.BoxGeometry(.9,.12,.04),m,9.3,Y+.35+i*.24,Lz/2+2.67,{cast:false}))}
+  // Cahaya malam
+  api.pl=[];if(!ringkas)for(const[x,z,i]of[[-5,Lz/2+1.3,1],[5,Lz/2+1.3,1],[0,Lz/2+5.4,.6]]){const l=new THREE.PointLight(0xffb060,0,15,1.7);l.position.set(x,Y+2.7,z);l.userData.k=i;g.add(l);api.pl.push(l)}
+  else{const l=new THREE.PointLight(0xffb060,0,20,1.6);l.position.set(0,Y+3.2,Lz/2+1.6);l.userData.k=1.15;g.add(l);api.pl.push(l)}
+  // Gelombang suara dari menara
+  api.gel=[];for(const c of api.corong)for(let i=0;i<3;i++){const m=new THREE.MeshBasicMaterial({color:new THREE.Color(0xffd796).multiplyScalar(1.5),transparent:true,opacity:0,depthWrite:false});const q=new THREE.Mesh(new THREE.TorusGeometry(1,.022,6,64).rotateX(Math.PI/2),m);q.position.copy(c);g.add(q);api.gel.push([q,i/3])}
+  api.cahaya=0;api.suara=0;const dasar=new THREE.Color(0xffb765);
+  api.atur=(c,s,siang=0,t=0)=>{const k=Math.max(c*1.75,.035+siang*.16);cahaya.color.copy(dasar).multiplyScalar(k);lm.color.set(0xffc980).multiplyScalar(.12+c*3.2);
+    for(const l of api.pl)l.intensity=c*46*l.userData.k;for(const[q,o]of api.gel){const u=(t*.42+o)%1;q.scale.setScalar(1.3+u*5.2);q.material.opacity=s*(1-u)*.6;q.visible=s>.02}};
+  return api}
+
+/* ───────── Langit dan matahari ───────── */
+const LANGIT=[ // tinggi matahari, atas, cakrawala, cahaya
+  [-1,'#03151a','#0d3f3c','#6f9fb0'],[-.22,'#05222a','#175049','#7fa9b8'],[-.04,'#0b3f4c','#c7714c','#ff9a5c'],[.09,'#11606e','#f0a765','#ffbe7c'],[.27,'#13727a','#eccb97','#ffe2b8'],[.6,'#0f7474','#a9d6c2','#fff2da'],[1,'#0c6a6a','#a9d8c6','#fffaf0']
+].map(a=>[a[0],...a.slice(1).map(c=>new THREE.Color(c))]);
+function warnaLangit(e,o){let i=0;while(i<LANGIT.length-2&&e>LANGIT[i+1][0])i++;const a=LANGIT[i],b=LANGIT[i+1],t=clamp((e-a[0])/(b[0]-a[0]));o.atas.lerpColors(a[1],b[1],t);o.bawah.lerpColors(a[2],b[2],t);o.cahaya.lerpColors(a[3],b[3],t);return o}
+function langit(){const u={atas:{value:new THREE.Color()},bawah:{value:new THREE.Color()},sinar:{value:new THREE.Color()},arah:{value:V(0,1,0)},malam:{value:0}};
+  const m=new THREE.Mesh(new THREE.SphereGeometry(420,48,24),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:u,
+    vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`varying vec3 d;uniform vec3 atas,bawah,sinar,arah;uniform float malam;
+    float h(vec3 p){p=fract(p*vec3(443.9,397.3,491.2));p+=dot(p,p.yzx+19.2);return fract((p.x+p.y)*p.z);}
+    void main(){vec3 n=normalize(d);float y=max(n.y,0.);vec3 c=mix(bawah,atas,pow(smoothstep(0.,.3,y),.6));
+      float s=max(dot(n,arah),0.);c+=sinar*(pow(s,6.)*.16+pow(s,60.)*.3+smoothstep(.9992,.9996,s)*7.*(1.-malam));
+      vec3 g=floor(n*190.);float r=h(g);vec3 f=fract(n*190.)-.5;float b=step(.9938,r)*smoothstep(.42,.0,length(f));c+=vec3(.85,.95,1.)*b*malam*smoothstep(.02,.25,y)*2.4;
+      gl_FragColor=vec4(c,1.);}`}));m.frustumCulled=false;m.renderOrder=-10;return{m,u}}
+
+/* ───────── Ruang 1: masjid sepanjang hari ───────── */
+// PV memakai pvPower() dari mesin riset. Beban 18.00-22.00 mengikuti rencana penuh riset; lampu dasar 12 W sepanjang malam.
+const elev=h=>Math.sin((h-6)/12*Math.PI);
+const pvJam=h=>Mesin.pvPower(Mesin.hourRadiance(h),0,25);
+const bebanJam=h=>{const i=selang(h);return i>=0?PENUH.S[i]+PENUH.M[i]:h>=18||h<6?12:0};
+const isiHari=(()=>{let b=1,a=[];for(let u=0;u<4;u++){a=[];for(let i=0;i<=960;i++){const h=i/40;a.push(b);b=clamp(b+(pvJam(h)*.9-bebanJam(h)/.9)/40/Mesin.NOMINAL,Mesin.FLOOR,1)}}return a})();
+const ruangMasjid={jam:16.8,buat(){
+  const r=new Ruang('masjid',{target:[0,8.6,1],lihat:[.5,1.475],muat:[36,24],phi:[.7,1.53],fov:30,melayang:.1}),s=r.s;
+  if(HP.matches){r.muat=[33,23];r.t.y=9}
+  const L=langit();s.add(L.m);s.fog=new THREE.Fog(0xffffff,90,560);
+  const hemi=new THREE.HemisphereLight(0xffffff,0x35573a,.6),mt=new THREE.DirectionalLight(0xffffff,3);mt.castShadow=true;mt.shadow.mapSize.setScalar(HP.matches?1024:2048);
+  Object.assign(mt.shadow.camera,{left:-27,right:27,top:27,bottom:-27,near:10,far:140});mt.shadow.normalBias=.05;mt.shadow.bias=-.0004;mt.target.position.set(0,2,4);s.add(hemi,mt,mt.target);
+  // Tanah, bukit, pelataran
+  const tanah=mesh(new THREE.CircleGeometry(400,64).rotateX(-Math.PI/2),std({color:0x86bd84,roughness:1,map:ulang(T.derau,120)}),0,-.03,0,{cast:false});s.add(tanah);
+  const plaza=mesh(new THREE.PlaneGeometry(30,26).rotateX(-Math.PI/2),std({map:ulang(T.marmer,12,10.4),roughness:.6}),0,0,20.5,{cast:false});s.add(plaza);
+  for(const[a,b,c,w]of[[190,26,.3,0x3a7a63],[250,42,2.1,0x4d8f7a]]){const g=new THREE.CylinderGeometry(a,a,1,160,1,true),p=g.attributes.position;for(let i=0;i<p.count;i++)if(p.getY(i)>0){const t=Math.atan2(p.getZ(i),p.getX(i));p.setY(i,b*(.45+.28*Math.sin(t*5+c)+.17*Math.sin(t*11+c*2)+.1*Math.sin(t*23+c)))}else p.setY(i,-4);g.computeVertexNormals();s.add(mesh(g,std({color:w,roughness:1,side:THREE.BackSide}),0,0,0,{cast:false,recv:false}))}
+  const M=masjid();s.add(M.g);r.M=M;
+  // Kolam pantul
+  const kz=19.6,kl=14,kw=7;const rim=new THREE.Shape([new THREE.Vector2(-kw/2-.6,-kl/2-.6),new THREE.Vector2(kw/2+.6,-kl/2-.6),new THREE.Vector2(kw/2+.6,kl/2+.6),new THREE.Vector2(-kw/2-.6,kl/2+.6)]);rim.holes.push(new THREE.Path([new THREE.Vector2(-kw/2,-kl/2),new THREE.Vector2(-kw/2,kl/2),new THREE.Vector2(kw/2,kl/2),new THREE.Vector2(kw/2,-kl/2)]));
+  const rg=mesh(new THREE.ExtrudeGeometry(rim,{depth:.42,bevelEnabled:false}).rotateX(-Math.PI/2),B.marmer,0,0,kz);s.add(rg);
+  const ag=new THREE.PlaneGeometry(kw,kl);let air;
+  if(!HP.matches){air=new Reflector(ag,{textureWidth:768,textureHeight:768,multisample:0,clipBias:.002,shader:{name:'Air',uniforms:{color:{value:null},tDiffuse:{value:null},textureMatrix:{value:null},t:{value:0},w:{value:new THREE.Color(0x0a4a40)}},
+      vertexShader:'uniform mat4 textureMatrix;varying vec4 u;varying vec3 p;void main(){u=textureMatrix*vec4(position,1.);vec4 q=modelMatrix*vec4(position,1.);p=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
+      fragmentShader:'uniform vec3 color,w;uniform sampler2D tDiffuse;uniform float t;varying vec4 u;varying vec3 p;void main(){vec2 r=vec2(sin(p.x*3.1+p.z*2.2+t*1.4)+sin(p.z*5.3-t*1.1),sin(p.x*4.7-t*1.3)+cos(p.z*3.7+t))*.0011;vec4 q=u;q.xy+=r*q.w;vec3 c=texture2DProj(tDiffuse,q).rgb;vec3 v=normalize(cameraPosition-p);float f=.35+.6*pow(1.-v.y,2.5);gl_FragColor=vec4(mix(w*.35,c,f),1.);}'}})}
+  else air=mesh(ag,std({color:0x9fd6c8,roughness:.06,metalness:.95}),0,0,0,{cast:false});
+  air.rotation.x=-Math.PI/2;air.position.set(0,.3,kz);s.add(air);r.air=air;
+  // Lampu taman dan palem
+  const lp=[];for(let i=0;i<4;i++)for(const x of[-5.6,5.6])lp.push([x,1.15,13.6+i*4]);const lt=nyala(0xffcf8c,1);s.add(massal(new THREE.CylinderGeometry(.09,.13,1.2,8),B.emasKusam,lp.map(a=>[a[0],.6,a[2]])));s.add(massal(new THREE.OctahedronGeometry(.27),lt,lp.map(a=>[a[0],1.45,a[2]]),{cast:false,recv:false}));
+  const palem=[[-17,14],[17,13],[-19,22],[19,23],[-16,-9],[17,-10],[-23,3],[23,2]],tb=new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0,0,0),V(.25,2.8,.1),V(.15,5.6,0),V(-.3,8.2,.1)]),14,.2,8);
+  s.add(massal(tb,std({color:0x6d543a,roughness:.95}),palem.map((a,i)=>[a[0],0,a[1],i*1.3,0,0,.85+(i%3)*.13])));
+  const fr=new THREE.PlaneGeometry(1.5,4.4,2,10);{const p=fr.attributes.position;for(let i=0;i<p.count;i++){const y=(p.getY(i)+2.2)/4.4,x=p.getX(i);p.setXYZ(i,x,1.05*Math.sin(y*2.1)-1.75*y*y-Math.abs(x)*.32,y*3.5)}fr.computeVertexNormals()}
+  const fd=[];palem.forEach((a,i)=>{const k=.85+(i%3)*.13,q=V(-.3,8.2,.1).multiplyScalar(k).applyAxisAngle(V(0,1,0),i*1.3);for(let j=0;j<15;j++)fd.push([a[0]+q.x,q.y+(j%3)*.08,a[1]+q.z,j*2.4+i,-(j%3)*.28+.1,0,k*(.92+(j%4)*.07)])});
+  const pd=std({color:0x3f8a4e,alphaMap:T.pelepah,alphaTest:.45,side:THREE.DoubleSide,roughness:.75});const pl=massal(fr,pd,fd);pl.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,alphaMap:T.pelepah,alphaTest:.45});s.add(pl);
+  // Foton menuju panel, bulan sabit
+  const fn=26,fg=new THREE.CylinderGeometry(.035,.035,1.5,5).rotateX(Math.PI/2),fm=new THREE.MeshBasicMaterial({color:new THREE.Color(WARNA.foton).multiplyScalar(2),transparent:true,opacity:.9});const ft=new THREE.InstancedMesh(fg,fm,fn);ft.frustumCulled=false;s.add(ft);
+  const bl=new THREE.Sprite(new THREE.SpriteMaterial({map:teks(kanvas(256,256,g=>{g.fillStyle='#fff6df';g.beginPath();g.arc(128,128,100,0,7);g.fill();g.globalCompositeOperation='destination-out';g.beginPath();g.arc(166,104,88,0,7);g.fill()})),transparent:true,fog:false,depthWrite:false}));bl.material.color.setScalar(1.7);bl.scale.setScalar(15);bl.position.set(-120,100,-190);s.add(bl);
+  const kb=new Aliran(M.g,[[7.6,6.2,9.2],[9.9,6.2,9.2],[9.9,2.7,9.2]],{warna:WARNA.foton,r:.07,n:7,besar:.1,laju:1.5});
+  r.tanda('Panel surya',[-4,8.8,8.4],{tampak:()=>ruangMasjid.jam>6&&ruangMasjid.jam<18});r.tanda('Baterai',[9.3,3,8.9],{kelas:'kecil'});r.tanda('Pengeras suara',[-11.4,16.4,6.6],{tampak:()=>M.suara>.4});
+  // Cakrawala dipakai sebagai cahaya pantul
+  const env={},es=new THREE.Scene(),L2=langit();es.add(L2.m);const et=new THREE.Mesh(new THREE.CircleGeometry(300,24).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial());et.position.y=-3;es.add(et);
+  const W0={atas:new THREE.Color(),bawah:new THREE.Color(),cahaya:new THREE.Color()},d=new THREE.Object3D(),arah=V(0,1,0);let jt=-1;
+  r.maju=dt=>{const h=ruangMasjid.jam,e=elev(h),a=(h-6)/12*Math.PI;arah.set(Math.cos(a)*.9,Math.sin(a),.46).normalize();
+    if(Math.abs(h-jt)>.002){jt=h;warnaLangit(e,W0);const u=L.u;u.atas.value.copy(W0.atas);u.bawah.value.copy(W0.bawah);u.sinar.value.copy(W0.cahaya);u.arah.value.copy(arah);const mal=halus(.02,-.25,e);u.malam.value=mal;
+      s.fog.color.copy(W0.bawah).lerp(W0.atas,.28);hemi.color.copy(W0.atas).lerp(W0.bawah,.5);hemi.groundColor.copy(W0.bawah).multiplyScalar(.5);
+      const siang=halus(-.06,.3,e);hemi.intensity=.5+siang*.55;
+      if(e>-.05){mt.position.copy(arah).multiplyScalar(70).add(mt.target.position);mt.color.copy(W0.cahaya);mt.intensity=halus(-.04,.2,e)*4}
+      else{mt.position.set(-34,48,30);mt.color.set(0x8fc4d8);mt.intensity=halus(-.05,-.3,e)*.9}
+      const b=Math.round(h*1.5)%36;if(!env[b]){for(const k in L2.u)if(k!=='arah')L2.u[k].value=u[k].value.clone?u[k].value.clone():u[k].value;L2.u.arah.value.copy(arah);et.material.color.copy(W0.bawah).multiplyScalar(.3);env[b]=PM.fromScene(es,.02,1,1000).texture}s.environment=env[b];s.environmentIntensity=.55+siang*.2;
+      bl.material.opacity=mal;bl.visible=mal>.01;M.panelM.emissiveIntensity=Math.max(0,e)*.16;
+      const isi=isiHari[Math.round(h*40)],pv=pvJam(h),bb=bebanJam(h);M.led.forEach((m,i)=>m.color.set(isi>i/5+.08?WARNA.dc:0x14372d).multiplyScalar(isi>i/5+.08?1.7:1));
+      $('#jamTeks').textContent=jamTeks(h);$('#hPv').textContent=id(pv)+' W';$('#hBat').textContent=id(isi*100)+'%';$('#hBeban').textContent=id(bb)+' W'}
+    const i=selang(h),bb=i>=0&&PENUH.S[i]>12?1:0,sr=i>=0&&PENUH.S[i]>100?1:0,sore=halus(.12,-.05,e);M.cahaya=redam(M.cahaya,Math.max(bb,sore*.34),4,dt);M.suara=redam(M.suara,sr,4,dt);M.atur(M.cahaya,M.suara,halus(0,.4,e),waktu);lt.color.set(0xffcf8c).multiplyScalar(.15+sore*2.6);
+    const kuat=clamp(e*1.6);kb.hidup(e>.04);kb.kuat=.4+kuat;kb.maju(dt);ft.visible=e>.05;
+    if(ft.visible)for(let i=0;i<fn;i++){const u=(waktu*.42+i*.618)%1,p=M.panel[i%6].position,ox=((i*.37)%1-.5)*2,oz=((i*.73)%1-.5)*2;d.position.set(p.x+ox,p.y,p.z+oz).addScaledVector(arah,(1-u)*19);d.lookAt(d.position.x+arah.x,d.position.y+arah.y,d.position.z+arah.z);const t=u<.06?u/.06:1;d.scale.set(1,1,t*(i/fn<.35+kuat*.65?1:0)||.0001);d.updateMatrix();ft.setMatrixAt(i,d.matrix)}ft.instanceMatrix.needsUpdate=true;
+    if(air.material.uniforms)air.material.uniforms.t.value=waktu};
+  return r}};
+/* ───────── Paviliun: lantai bintang, lengkung melingkar, kisi bercahaya ───────── */
+function paviliun(s,{jari=17,lantai='gelap',kabut=0x0a3d31,latar=0x0c4a3b,sinar=0xffc67c,terang=.8,y=0,n=12}={}){
+  s.background=new THREE.Color(kabut);s.fog=new THREE.Fog(kabut,jari*1.35,jari*4);s.userData.jari=jari;
+  const g=new THREE.Group();g.position.y=y;s.add(g);
+  const cakram=new THREE.CircleGeometry(jari*1.3,96).rotateX(-Math.PI/2);{const u=cakram.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,(u.getX(i)-.5)*jari*.86,(u.getY(i)-.5)*jari*.86)}
+  g.add(mesh(cakram,fis({map:T[lantai],roughness:.42,metalness:.05,clearcoat:.35,clearcoatRoughness:.3}),0,0,0,{cast:false}));
+  for(const[a,b]of[[.985,1],[.52,.527]])g.add(mesh(new THREE.RingGeometry(jari*a,jari*b,128).rotateX(-Math.PI/2),B.emas,0,.012,0,{cast:false}));
+  const p=2*jari*Math.tan(Math.PI/n)+.05,h=jari*.62,w=p*.72,l=h*.84,d=[],dl=[];for(let i=0;i<n;i++){const a=i*2*Math.PI/n+Math.PI/n;d.push([Math.sin(a)*jari,0,Math.cos(a)*jari,a+Math.PI]);dl.push([Math.sin(a)*(jari+.7),0,Math.cos(a)*(jari+.7),a+Math.PI])}
+  const warna=lantai==='marmer'?std({color:0xdbe4d6,roughness:.8}):std({color:latar,roughness:.62});
+  // Dinding hanya terlihat dari dalam, jadi kamera di luar lingkaran tidak terhalang
+  const muka=(pt,hl)=>{const q=new THREE.Shape(pt);q.holes.push(new THREE.Path(hl.reverse()));return new THREE.ShapeGeometry(q)},pp=[[-p/2,0],[p/2,0],[p/2,h],[-p/2,h]].map(a=>new THREE.Vector2(...a));
+  const geser=(k)=>d.map(a=>[a[0]-Math.sin(a[3]+Math.PI)*k,0,a[2]-Math.cos(a[3]+Math.PI)*k,a[3]]);
+  g.add(massal(muka(pp,lengkung(w,l-.002,14,0,.002)),warna,d,{cast:false}));
+  const tepi=(b,k,m)=>g.add(massal(muka(lengkung(w+b*2,l+b*1.3),lengkung(w,l-.002,14,0,.002)),m,geser(k),{cast:false}));tepi(.75,.05,B.zamrud);tepi(.2,.1,B.emasKusam);
+  {const q=new THREE.PlaneGeometry(p,h*.085),u=q.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*p/(h*.085),u.getY(i));q.translate(0,h*.955,0);g.add(massal(q,std({map:T.zamrud,roughness:.4}),geser(.06),{cast:false}))}
+  const uvk=isiLengkung(w,l);g.add(massal(uvk,std({color:lantai==='marmer'?0xb9a676:0x9a7a42,alphaMap:ulang(T.kisi,.5),alphaTest:.5,roughness:.6,metalness:.3}),dl,{cast:false}));
+  const gl=new THREE.MeshBasicMaterial({color:new THREE.Color(sinar).multiplyScalar(terang),map:teks(kanvas(8,128,(c,w,h)=>{const r=c.createLinearGradient(0,0,0,h);r.addColorStop(0,'#1b140a');r.addColorStop(.55,'#9a7644');r.addColorStop(1,'#ffe2b0');c.fillStyle=r;c.fillRect(0,0,w,h)}))});gl.map.repeat.set(1,1/l);
+  g.add(massal(uvk,gl,dl.map(a=>[a[0]*1.035,0,a[2]*1.035,a[3]]),{cast:false,recv:false}));return g}
+function lampuStudio(s,{kunci=2.6,isi=.5,warna=0xfff0d8,pos=[7,13,8],luas=11,env=.55,studioO={}}={}){
+  const l=new THREE.DirectionalLight(warna,kunci);l.position.set(...pos);l.castShadow=true;l.shadow.mapSize.setScalar(HP.matches?1024:2048);Object.assign(l.shadow.camera,{left:-luas,right:luas,top:luas,bottom:-luas,near:1,far:50});l.shadow.normalBias=.03;l.shadow.bias=-.0004;l.shadow.radius=5;
+  s.add(l,new THREE.HemisphereLight(0xd8f0e4,0x1c3b2f,isi));s.environment=studio(studioO);s.environmentIntensity=env;return l}
+function baterai3d(w=2,h=1.5,d=1.2,n=6){const g=new THREE.Group();g.add(bulat(w,.16,d,.05,B.gelap,0,.08,0));g.add(bulat(w,.16,d,.05,B.gelap,0,h-.08,0));
+  for(const a of[-1,1]){g.add(silinder(.1,.1,.2,a<0?B.emas:B.baja,a*w*.32,h+.08,0,16));g.add(kotak(.07,h,d*.98,B.emasKusam,a*(w/2-.035),h/2,0))}
+  const s=w*.88/n,cel=[];for(let i=0;i<n;i++){const x=-w*.44+s*(i+.5),m=nyala(WARNA.dc,.75);const c=mesh(new THREE.BoxGeometry(s*.78,1,d*.72).translate(0,.5,0),m,x,.17,0,{cast:false});g.add(c);cel.push(c)}
+  const k=mesh(new RoundedBoxGeometry(w*.96,h-.2,d*.94,3,.04),B.kaca,0,h/2,0,{cast:false});k.renderOrder=3;g.add(k);
+  return{g,isi(v,kuat=1){cel.forEach((c,i)=>{const t=clamp(v*n-i);c.scale.y=Math.max(.012,t*(h-.36));c.material.color.set(v<.25?WARNA.bata:WARNA.dc).multiplyScalar(t>0?.75*kuat+.05:.05)})}}}
+function speaker3d(k=1){const g=new THREE.Group();g.add(bulat(1.1*k,1.9*k,.8*k,.06*k,B.gelap,0,.95*k,0));const c=[];for(const[y,r]of[[.68,.4],[1.42,.22]]){g.add(mesh(new THREE.TorusGeometry(r*k,.035*k,8,40),B.emas,0,y*k,.41*k));
+    const q=mesh(new THREE.ConeGeometry(r*.94*k,.2*k,32,1,true).rotateX(-Math.PI/2),std({color:0x26433a,roughness:.7,side:THREE.DoubleSide}),0,y*k,.36*k);g.add(q);const b=mesh(new THREE.SphereGeometry(r*.34*k,20,12),B.emasKusam,0,y*k,.36*k);g.add(b);c.push([q,b])}
+  const ring=[];for(let i=0;i<3;i++){const m=new THREE.MeshBasicMaterial({color:new THREE.Color(0xffd796).multiplyScalar(1.4),transparent:true,opacity:0,depthWrite:false});const q=new THREE.Mesh(new THREE.TorusGeometry(.42*k,.014*k,6,48),m);q.position.set(0,.68*k,.42*k);g.add(q);ring.push(q)}
+  return{g,suara(v,t){const a=Math.sin(t*46)*.045*k*v+Math.sin(t*21)*.03*k*v;c.forEach(([q,b])=>{q.position.z=.36*k+a;b.position.z=.36*k+a});ring.forEach((q,i)=>{const u=(t*1.1+i/3)%1;q.scale.setScalar(1+u*1.7);q.position.z=.42*k+u*1.5*k;q.material.opacity=v*(1-u)*.7;q.visible=v>.03})}}}
+function lentera3d(k=1,warna=0xffc26a){const g=new THREE.Group(),m=nyala(warna,.05);g.add(mesh(new THREE.CylinderGeometry(.2*k,.27*k,.5*k,8),m,0,0,0,{cast:false,recv:false}));const kr=massal(new THREE.CylinderGeometry(.015*k,.015*k,.54*k,5),B.emas,Array.from({length:8},(_,i)=>[Math.cos(i*Math.PI/4+.39)*.26*k,0,Math.sin(i*Math.PI/4+.39)*.26*k]));g.add(kr);
+  g.add(mesh(new THREE.ConeGeometry(.32*k,.26*k,8),B.emas,0,.38*k,0));g.add(silinder(.3*k,.2*k,.1*k,B.emas,0,-.3*k,0,8));const h=halo(warna,1.9*k,0);g.add(h);const w=new THREE.Color(warna);
+  return{g,m,terang(v){m.color.copy(w).multiplyScalar(.04+v*2.6);h.material.color.copy(w).multiplyScalar(v*.42);h.visible=v>.02}}}
+
+/* ───────── Ruang 2: fotovoltaik ───────── */
+const F={ir:800,sudut:15,suhu:25,awan:false,pakai:false,isi:.55,kabut:0};
+const ruangFoton={buat(){
+  const r=new Ruang('foton',{target:[1.3,.95,0],lihat:[.42,1.22],muat:[15,11.4],phi:[.7,1.5],fov:30}),s=r.s;
+  paviliun(s,{kabut:0x5d5a35,latar:0x18604a,sinar:0xffce84,terang:1.35,y:-3.2,jari:19});s.background.set(0x776a3c);s.fog.color.set(0x776a3c);
+  const kunci=lampuStudio(s,{kunci:3,isi:.7,warna:0xffe2ae,pos:[-4,14,7],env:.75,studioO:{dinding:0x4a5a38,lantai:0x1b3c2c,hangat:0xffcf8a}});
+  // Balok sel: dimiringkan sesuai arah cahaya, dipotong agar lapisannya terlihat
+  const sel=new THREE.Group();sel.position.set(-.9,.4,0);s.add(sel);const P=6.6,D=4;
+  const lap=[['Kontak belakang',.16,std({color:0xc9cfd0,metalness:.95,roughness:.35})],['Silikon tipe p',1.15,std({color:0x2c5a86,roughness:.4,metalness:.2})],['Sambungan',.07,nyala(0x74d8ff,.8)],['Silikon tipe n',.42,std({color:0x173a78,roughness:.3,metalness:.25})],['Kaca',.34,fis({color:0xe2fbf0,roughness:.03,transparent:true,opacity:.24,clearcoat:1,depthWrite:false})]];
+  let y=-1.1;const ty={};for(const[nm,h,m]of lap){ty[nm]=[y,y+h];sel.add(mesh(new THREE.BoxGeometry(P,h,D),m,0,y+h/2,0,{cast:nm!=='Kaca'}));y+=h}const atas=y,yn=ty['Silikon tipe n'][1],yj=ty['Sambungan'][0]+.03,yb=ty['Kontak belakang'][1];
+  sel.add(massal(new THREE.BoxGeometry(.07,.07,D),B.baja,Array.from({length:9},(_,i)=>[-P/2+.45+i*(P-.9)/8,yn+.02,0])));sel.add(kotak(P,.09,.22,B.baja,0,yn+.03,D/2-.35));
+  for(const z of[-1,1])sel.add(kotak(P+.24,.14,.12,B.emas,0,-1.14,z*(D/2+.06)));
+  // Cahaya: lentera matahari di ujung lengan yang ikut berputar
+  const lengan=new THREE.Group();lengan.position.copy(sel.position);s.add(lengan);const mth=nyala(0xffd37a,3),mb=mesh(new THREE.SphereGeometry(.62,32,24),mth,0,5.2,0,{cast:false,recv:false});lengan.add(mb);const mh=halo(0xffc766,6,1);mh.position.y=5.2;lengan.add(mh);
+  const bing=mesh(new THREE.ExtrudeGeometry((()=>{const q=bintangBentuk(1.12);q.holes.push(new THREE.Path(bintangBentuk(.92).getPoints().reverse()));return q})(),{depth:.08,bevelEnabled:false}),B.emas,0,5.2,-.04);lengan.add(bing);
+  // Awan
+  const aw=new THREE.Group();const am=std({color:0xe9efe8,roughness:1,transparent:true,opacity:.95});for(const[x,yy,z,q]of[[0,0,0,1],[.95,-.1,.1,.75],[-1,-.12,0,.8],[.45,.45,-.1,.7],[-.45,.38,.15,.66],[1.65,-.25,0,.45],[-1.7,-.27,0,.5]])aw.add(mesh(new THREE.SphereGeometry(q,24,16),am,x,yy,z,{recv:false}));s.add(aw);
+  // Foton sebagai paket gelombang
+  const NF=46,gp=[];for(let i=0;i<=30;i++){const t=i/30-.5;gp.push(V(Math.sin(t*22)*.1*Math.cos(t*Math.PI),t*1.05,0))}
+  const gf=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gp),40,.024,5),foton=new THREE.InstancedMesh(gf,nyala(WARNA.foton,1.9),NF);foton.frustumCulled=false;s.add(foton);
+  const NE=46,el=new THREE.InstancedMesh(new THREE.SphereGeometry(.095,12,10),nyala(0x3dffb0,1.5),NE),lb=new THREE.InstancedMesh(new THREE.SphereGeometry(.08,12,10),new THREE.MeshBasicMaterial({color:new THREE.Color(0xff8a5c).multiplyScalar(1.7)}),NE);el.frustumCulled=lb.frustumCulled=false;sel.add(el,lb);
+  const kilat=Array.from({length:10},()=>{const q=halo(0xffe0a0,1,1.6);q.visible=false;sel.add(q);return{q,a:0}});let ki=0;
+  const fo=Array.from({length:NF},(_,i)=>({u:i/NF,x:0,z:0,ada:false})),pe=Array.from({length:NE},()=>({a:-1,x:0,z:0,d:0}));let pi=0;
+  // Kabel ke baterai dan lentera
+  const bt=baterai3d(2.5,1.9,1.4,8);bt.g.position.set(5.6,-3.2,0);s.add(bt.g);
+  const kab=new Aliran(s,[[2.3,.62,1.65],[3.6,.62,1.65],[4.8,.3,1.2],[4.8,-1.05,0]],{warna:0x5dffc0,n:12,laju:2,r:.09}),bal=new Aliran(s,[[6.4,-1.05,0],[6.4,-.2,-1.2],[3.4,-1.0,-1.7],[2.2,-.68,-1.4]],{warna:0xff9a68,n:10,laju:2,r:.07,besar:.07,terang:1.7});
+  const kl=new Aliran(s,[[6.6,-2.6,.6],[7.6,-2.6,1.8],[7.6,-2.6,2.8]],{warna:WARNA.dc,n:7,laju:2,r:.07});
+  const ltr=[];for(let i=0;i<3;i++){const l=lentera3d(1.15);l.g.position.set(6.5+i*.85,-2.75,3.2+(i%2)*.35);s.add(l.g);ltr.push(l)}
+  r.tanda('Kaca',[-4.1,.98,1.9],{kelas:'kecil'});r.tanda('Sambungan p-n',[-4.2,.55,-.9],{kelas:'kecil'});r.tanda('Foton',[-.4,3.9,0],{tampak:()=>F.ir>0&&!r.gelap});r.tanda('Elektron ke baterai',[3.7,.7,1.65],{tampak:()=>kab.nyala});r.tanda('Baterai',[5.6,-1.05,0]);
+  const d=new THREE.Object3D(),dir=V(0,1,0),nol=()=>{d.scale.setScalar(0);d.position.set(0,-99,0);d.updateMatrix()};let sd=F.sudut,daya=0,aw0=-9;
+  r.maju=dt=>{
+    sd=redam(sd,F.sudut,6,dt);const a=sd*Math.PI/180;lengan.rotation.z=-a;dir.set(Math.sin(a),Math.cos(a),0);
+    F.kabut=redam(F.kabut,F.awan?1:0,2.2,dt);aw0=lerp(-10,0,F.kabut);aw.position.copy(lengan.position).addScaledVector(dir,3.1);aw.position.x+=aw0;aw.scale.setScalar(.9);aw.visible=F.kabut>.02;
+    const g=F.ir*(1-.78*halus(.55,.95,F.kabut)),cs=Math.max(0,Math.cos(a));daya=Mesin.pvPower(g,sd,F.suhu);const k=F.ir/1000;r.gelap=F.ir<20;
+    mth.color.set(0xffd37a).multiplyScalar(.12+k*3.4);mh.material.color.set(0xffc766).multiplyScalar(k*.95);kunci.intensity=.45+g/1000*3.2;kunci.position.set(-4+dir.x*9,14,7);
+    // Foton: jumlah mengikuti terang, sebagian memantul di permukaan
+    const jml=Math.round(F.ir/1000*NF),jalan=5.0;
+    fo.forEach((q,i)=>{const lama=q.u;q.u+=dt*.55;if(q.u>=1){q.u%=1;q.x=(acak()-.5)*(P-.9);q.z=(acak()-.5)*(D-1);q.ada=i<jml;q.pantul=acak()<.05+.4*(1-cs);q.lepas=false;q.tahan=acak()<halus(.55,.95,F.kabut)*.78}
+      if(!q.ada){nol();foton.setMatrixAt(i,d.matrix);return}
+      let t=(1-q.u/.86)*jalan,px=sel.position.x+q.x,py=sel.position.y+atas,vis=1;
+      if(q.tahan&&t<3.1){nol();foton.setMatrixAt(i,d.matrix);return}
+      if(q.u>.86){const w=(q.u-.86)/.14;if(q.pantul){d.position.set(px-dir.x*w*2.4,py+dir.y*w*2.4,q.z);d.rotation.set(0,waktu*3,a);vis=1-w}
+        else{if(!q.lepas){q.lepas=true;const e=pe[pi++%NE];e.a=0;e.x=clamp(q.x-dir.x*.3,-P/2+.3,P/2-.3);e.z=q.z;const kk=kilat[ki++%10];kk.a=1;kk.q.position.set(e.x,yj+.05,q.z)}
+          t=-w*(atas-yj);d.position.set(px+dir.x*t,py+dir.y*t,q.z);d.rotation.set(0,waktu*3,-a);vis=1-w}}
+      else{d.position.set(px+dir.x*t,py+dir.y*t,q.z);d.rotation.set(0,waktu*3,-a)}
+      d.scale.setScalar(Math.max(.001,vis));d.updateMatrix();foton.setMatrixAt(i,d.matrix)});foton.instanceMatrix.needsUpdate=true;
+    kilat.forEach(q=>{q.a=Math.max(0,q.a-dt*3);q.q.visible=q.a>0;q.q.scale.setScalar(.5+(1-q.a)*1.4);q.q.material.opacity=q.a});
+    // Pasangan elektron-lubang dipisahkan oleh medan sambungan
+    pe.forEach((e,i)=>{if(e.a<0){nol();el.setMatrixAt(i,d.matrix);lb.setMatrixAt(i,d.matrix);return}e.a+=dt*.62;if(e.a>1)e.a=-1;const u=clamp(e.a),n=halus(0,.35,u),m=halus(.35,1,u);
+      d.rotation.set(0,0,0);d.scale.setScalar(u>.95?.001:1);d.position.set(lerp(e.x,P/2,m),lerp(yj,yn+.11,n),lerp(e.z,D/2-.35,halus(.2,.5,u)));d.updateMatrix();el.setMatrixAt(i,d.matrix);
+      d.position.set(e.x+Math.sin(u*9+i)*.08,lerp(yj,yb,halus(0,.75,u)),D/2+.02);d.position.z=lerp(e.z,D/2+.03,halus(0,.3,u));d.scale.setScalar(u>.8?.001:1);d.updateMatrix();lb.setMatrixAt(i,d.matrix)});el.instanceMatrix.needsUpdate=lb.instanceMatrix.needsUpdate=true;
+    const beban=F.pakai&&F.isi>Mesin.FLOOR?107:0,net=daya-beban;F.isi=clamp(F.isi+net*dt*4/60/Mesin.NOMINAL,Mesin.FLOOR,1);
+    kab.hidup(daya>4);kab.kuat=.3+daya/500*1.5;kab.maju(dt);bal.hidup(daya>4);bal.kuat=kab.kuat;bal.maju(dt);kl.hidup(beban>0);kl.maju(dt);
+    bt.isi(F.isi,.9+.35*Math.sin(waktu*4)*(net>5&&F.isi<1?1:0));const lv=kl.sampai?1:0;ltr.forEach(l=>{l.v=redam(l.v||0,lv,5,dt);l.terang(l.v)});
+    r.t0=(r.t0||0)+dt;if(r.t0>.12){r.t0=0;$('#fDaya').textContent=id(daya)+' W';$('#fBat').textContent=id(F.isi*100)+'%';$('#fArah').textContent=F.isi>=1&&net>=0?'Penuh':net>3?'Mengisi':net<-3?'Terpakai':'Diam'}
+    if(F.pakai&&F.isi<=Mesin.FLOOR&&daya<107)$('#fArah').textContent='Di batas 40%'};
+  return r}};
+
+/* ───────── Ruang 3: modul DSRC ───────── */
+const D3={buka:.55,jalur:'D',pilih:'selektor',uji:0};
+const KOMP={
+  masuk:['Masukan A dan D','Masukan','Jalur A datang dari inverter eksisting dan adaptor AC/DC terisolasi. Jalur D datang dari konverter DC/DC. Keduanya bersumber dari satu baterai terproteksi.'],
+  selektor:['Selektor jalur','Selektor','Menyambungkan tepat satu jalur sebelum paket layanan dimulai. Perangkat redundansi daya seperti QUINT ORING sudah tersedia secara komersial; yang baru di sini adalah dasar pemilihannya.'],
+  beban:['Beban representatif','Beban uji','Menarik daya sesaat agar jalur diuji dalam keadaan bekerja, bukan tanpa beban. Inilah inti Loaded Path Verification.'],
+  sensor:['Sensor tegangan dan arus','Sensor','Membaca respons jalur saat dibebani. Hasilnya dikurangi galat ukur 0,1 V dulu, baru dibandingkan dengan ambang 21,6 V pada model.'],
+  otak:['Pengendali SERM','Pengendali','Menghitung energi di atas batas minimum SOC 40% pada kondisi terburuk, lalu memilih satu dari 128 rencana yang memenuhi batas energi dan daya.'],
+  layar:['Catatan layanan','Catatan','Menyimpan hasil uji dan margin cadangan. Pengelola memakainya sebagai informasi pemeliharaan aset wakaf.'],
+  keluar:['Keluaran DC','Keluaran','Memasok lampu dan audio yang kompatibel pada tegangan rendah. Pompa tidak tersambung ke sini karena tetap memakai jalur AC.']};
+const ruangAlat={buat(){
+  const r=new Ruang('perangkat',{target:[0,1.6,0],lihat:[-.55,1.08],muat:[11,8.4],phi:[.45,1.5],fov:28,melayang:.14}),s=r.s;
+  paviliun(s,{y:-3.6,jari:18,terang:.95});lampuStudio(s,{kunci:3,isi:.55,pos:[-6,13,8],env:.8});
+  const alas=new THREE.Group();s.add(alas);alas.add(silinder(3.4,3.8,.35,B.gelap,0,-3.42,0,8));alas.add(silinder(2.1,2.5,1.5,B.marmer,0,-2.5,0,8));alas.add(silinder(4.55,4.1,.28,B.marmer,0,-1.62,0,8));alas.add(silinder(4.58,4.58,.07,B.emas,0,-1.5,0,8));alas.add(silinder(4.46,4.46,.09,B.gelap,0,-1.47,0,8));
+  const mod=new THREE.Group();s.add(mod);const bagian={},lapis=[];const lay=(dasar,naik)=>{const g=new THREE.Group();g.userData={dasar,naik};mod.add(g);lapis.push(g);return g};
+  const daftar=(k,g,...m)=>{bagian[k]=bagian[k]||[];for(const q of m){g.add(q);bagian[k].push(q);q.traverse(z=>z.userData.k=k)}};
+  const Pj=6.6,Lb=4.2;
+  // Baki dan terminal
+  const L0=lay(-1.25,0);L0.add(bulat(Pj,.26,Lb,.1,B.gelap,0,0,0));for(const z of[-1,1])L0.add(kotak(Pj-.3,.6,.12,B.gelap,0,.36,z*(Lb/2-.07)));for(const x of[-1,1]){const q=kotak(.12,.6,Lb-.1,B.gelap,x*(Pj/2-.07),.36,0);L0.add(q)}
+  L0.add(mesh(new THREE.ExtrudeGeometry(bintangBentuk(.2),{depth:.05,bevelEnabled:false}),B.emas,0,.38,Lb/2-.02));
+  const terminal=(w)=>{const g=new THREE.Group();g.add(bulat(.6,.62,1,.05,std({color:w,roughness:.42}),0,.31,0));for(const z of[-.25,.25]){g.add(silinder(.13,.13,.08,B.baja,0,.65,z,16));g.add(kotak(.2,.03,.04,B.hitam,0,.7,z));const l=silinder(.12,.12,.3,B.emas,-.35,.28,z,14);l.rotation.z=Math.PI/2;g.add(l)}return g};
+  const tA=terminal(0x3f6fc4),tD=terminal(0x14936a),tK=terminal(0xc79b4b);tA.position.set(-Pj/2+.45,.13,-1.05);tD.position.set(-Pj/2+.45,.13,1.05);tK.position.set(Pj/2-.45,.13,0);tK.rotation.y=Math.PI;daftar('masuk',L0,tA,tD);daftar('keluar',L0,tK);
+  // Papan daya: dua kanal dan selektor
+  const L1=lay(-.72,1.15);L1.add(bulat(Pj-1.6,.09,Lb-.6,.03,B.pcb,0,0,0));
+  const jA=nyala(WARNA.ac,.25),jD=nyala(WARNA.dc,.25);const jejak=(m,z)=>{L1.add(kotak(1.5,.03,.2,m,-1.7,.06,z,{cast:false}));L1.add(kotak(.2,.03,Math.abs(z)-.1,m,1.05,.06,z/2,{cast:false}));L1.add(kotak(.75,.03,.2,m,.75,.06,z,{cast:false}))};jejak(jA,-1.05);jejak(jD,1.05);
+  const sirip=()=>{const g=new THREE.Group();g.add(kotak(1.25,.12,.95,B.baja,0,.12,0));g.add(massal(new THREE.BoxGeometry(.045,.55,.95),B.baja,Array.from({length:11},(_,i)=>[-.57+i*.114,.44,0])));return g};const hA=sirip(),hD=sirip();hA.position.set(-.35,.05,-1.05);hD.position.set(-.35,.05,1.05);
+  const tuas=new THREE.Group();tuas.add(silinder(.34,.38,.28,B.hitam,0,.18,0,32));tuas.add(mesh(new THREE.ExtrudeGeometry(bintangBentuk(.32),{depth:.08,bevelEnabled:false}).rotateX(-Math.PI/2),B.emas,0,.32,0));const jr=kotak(.12,.1,.95,B.emas,0,.42,.36);tuas.add(jr);tuas.position.set(1.05,.05,0);daftar('selektor',L1,hA,hD,tuas);
+  const outM=nyala(WARNA.emas,.3);L1.add(kotak(1.1,.03,.24,outM,1.85,.06,0,{cast:false}));
+  // Papan uji: beban representatif dan sensor
+  const L2=lay(-.02,2.35);L2.add(bulat(Pj-1.6,.09,Lb-.6,.03,B.pcb,0,0,0));
+  const kawat=std({color:0xb06a3d,metalness:.7,roughness:.4,emissive:0xff4a12,emissiveIntensity:0});const kg=[];for(let i=0;i<=180;i++)kg.push(V(-1.05+i/180*2.1,Math.cos(i/180*Math.PI*22)*.26,Math.sin(i/180*Math.PI*22)*.26));const kum=mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(kg),420,.042,7),kawat,0,.45,0);const inti=silinder(.19,.19,2.3,std({color:0xe8e4d4,roughness:.8}),0,.45,0,24);inti.rotation.z=Math.PI/2;
+  const bb=new THREE.Group();bb.add(kum,inti,kotak(.12,.62,.7,B.baja,-1.2,.35,0),kotak(.12,.62,.7,B.baja,1.2,.35,0));bb.position.set(-.35,0,.85);const hb=halo(0xff6a2a,3.4,0);hb.position.set(0,.5,0);bb.add(hb);daftar('beban',L2,bb);
+  const sen=new THREE.Group();for(const[x,z]of[[-1.7,-.85],[-.5,-.85]]){sen.add(mesh(new THREE.TorusGeometry(.34,.13,14,36).rotateX(Math.PI/2),std({color:0xd8b25c,roughness:.5}),x,.2,z));sen.add(massal(new THREE.TorusGeometry(.14,.025,6,14),B.tembaga,Array.from({length:14},(_,i)=>{const a=i*Math.PI/7;return[x+Math.cos(a)*.34,.2,z+Math.sin(a)*.34,-a]})))}sen.add(bulat(.75,.16,.6,.03,B.hitam,.75,.14,-.85));sen.add(massal(new THREE.BoxGeometry(.05,.04,.12),B.baja,Array.from({length:12},(_,i)=>[.48+(i%6)*.11,.07,i<6?-.5:-1.2])));daftar('sensor',L2,sen);
+  L2.add(massal(new THREE.CylinderGeometry(.16,.16,.5,20),std({color:0x1c4a8a,roughness:.35,metalness:.3}),[[1.75,.3,-1.1],[1.75,.3,-.65],[1.75,.3,.75],[1.75,.3,1.2]]));
+  // Papan pengendali
+  const L3=lay(.66,3.5);L3.add(bulat(Pj-1.6,.09,Lb-.6,.03,B.pcb,0,0,0));const ot=new THREE.Group();ot.add(bulat(1.35,.18,1.35,.03,B.hitam,0,.14,0));const om=nyala(WARNA.emas,1);ot.add(mesh(new THREE.ExtrudeGeometry(bintangBentuk(.36),{depth:.02,bevelEnabled:false}).rotateX(-Math.PI/2),om,0,.235,0,{cast:false}));
+  const kaki=[];for(let i=0;i<12;i++){const q=-.58+i*.105;kaki.push([q,.07,.74],[q,.07,-.74],[.74,.07,q,Math.PI/2],[-.74,.07,q,Math.PI/2])}ot.add(massal(new THREE.BoxGeometry(.045,.04,.14),B.emas,kaki));daftar('otak',L3,ot);
+  L3.add(massal(new THREE.BoxGeometry(.3,.12,.18),B.hitam,[[1.4,.1,-1],[1.4,.1,-.6],[1.4,.1,.6],[1.4,.1,1],[-1.5,.1,-1.1],[-1.5,.1,1.1]]));const dl=[];for(let i=0;i<6;i++){const m=nyala(WARNA.dc,.2);dl.push(m);L3.add(mesh(new THREE.BoxGeometry(.12,.08,.2),m,-1.9,.1,-.75+i*.3,{cast:false}))}
+  L3.add(massal(new THREE.BoxGeometry(1.1,.012,.03),B.emasKusam,Array.from({length:10},(_,i)=>[1.35,.052,-.45+i*.1]),{cast:false}));
+  // Tutup dengan layar
+  const L4=lay(1.3,4.9);const tp=new THREE.Shape([[-Pj/2,-Lb/2],[Pj/2,-Lb/2],[Pj/2,Lb/2],[-Pj/2,Lb/2]].map(a=>new THREE.Vector2(...a)));const jd=[[-2.75,-1.5],[-.35,-1.5],[-.35,.1],[-2.75,.1]].map(a=>new THREE.Vector2(...a));tp.holes.push(new THREE.Path(jd));
+  const tg=new THREE.ExtrudeGeometry(tp,{depth:.16,bevelEnabled:true,bevelSize:.05,bevelThickness:.05,bevelSegments:3}).rotateX(-Math.PI/2);L4.add(mesh(tg,fis({color:0x0c5a45,roughness:.3,metalness:.25,clearcoat:.7})));for(const z of[-1,1])L4.add(kotak(Pj-.1,.9,.1,B.zamrud,0,-.42,z*(Lb/2-.02)));for(const x of[-1,1])L4.add(kotak(.1,.9,Lb-.1,B.zamrud,x*(Pj/2-.02),-.42,0));
+  const hias=(ro,ri)=>{const q=bintangBentuk(ro);q.holes.push(new THREE.Path(bintangBentuk(ri).getPoints().reverse()));return new THREE.ExtrudeGeometry(q,{depth:.03,bevelEnabled:false}).rotateX(-Math.PI/2)};for(const[a,b]of[[1.45,1.36],[1.02,.96],[.55,0.5]])L4.add(mesh(hias(a,b),B.emas,1.55,.2,0));L4.add(mesh(new THREE.ExtrudeGeometry(bintangBentuk(.24),{depth:.03,bevelEnabled:false}).rotateX(-Math.PI/2),B.emas,1.55,.2,0));
+  L4.add(massal(new THREE.CylinderGeometry(.09,.09,.06,6),B.baja,[[-3,.23,-1.8],[3,.23,-1.8],[-3,.23,1.8],[3,.23,1.8]]));
+  const lc=kanvas(640,420,()=>{}),lt=teks(lc);lt.wrapS=lt.wrapT=THREE.ClampToEdgeWrapping;const lyr=mesh(new THREE.PlaneGeometry(2.4,1.6).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:lt}),-1.55,.13,.7,{cast:false,recv:false});lyr.material.color.setScalar(1.25);const lb2=kotak(2.5,.1,1.7,B.hitam,-1.55,.05,.7);daftar('layar',L4,lyr,lb2);
+  let lama='';const gambarLayar=(st)=>{if(st===lama)return;lama=st;const g=lc.getContext('2d');g.fillStyle='#04251d';g.fillRect(0,0,640,420);g.strokeStyle='#cfae68';g.lineWidth=4;g.strokeRect(14,14,612,392);const A=D3.jalur==='A';g.fillStyle=A?'#8db7ff':'#4fe0a8';g.font='700 118px "El Messiri",Georgia';g.fillText('Jalur '+D3.jalur,48,150);g.fillStyle='#e9f1e6';g.font='400 44px "Readex Pro",sans-serif';g.fillText(st,48,228);g.fillStyle='#2b5b4b';for(let i=0;i<10;i++){g.fillStyle=i<7?(A?'#8db7ff':'#4fe0a8'):'#17463a';g.fillRect(50+i*54,300,42,58)}lt.needsUpdate=true};
+  // Aliran di dalam modul
+  const y1=.22;const fa=new Aliran(L1,[[-4.6,-.1,-1.05],[-2.6,y1,-1.05],[-1.1,y1,-1.05],[1.05,y1,-1.05],[1.05,y1,0],[2.6,y1,0],[4.8,-.1,0]],{warna:WARNA.ac,pipa:false,n:20,laju:2.6,besar:.075}),fd=new Aliran(L1,[[-4.6,-.1,1.05],[-2.6,y1,1.05],[-1.1,y1,1.05],[1.05,y1,1.05],[1.05,y1,0],[2.6,y1,0],[4.8,-.1,0]],{warna:WARNA.dc,pipa:false,n:20,laju:2.6,besar:.075});
+  // Garis bantu susunan
+  const gb=massal(new THREE.CylinderGeometry(.012,.012,1,4),new THREE.MeshBasicMaterial({color:0xdcbf82,transparent:true,opacity:.5}),[[-2.3,0,-1.7],[2.3,0,-1.7],[-2.3,0,1.7],[2.3,0,1.7]],{cast:false,recv:false});mod.add(gb);
+  const jgk={masuk:[tA,.9],selektor:[tuas,.6],beban:[bb,.95],sensor:[sen,.5],otak:[ot,.4],layar:[lyr,.25],keluar:[tK,.9]};for(const k in jgk){const o=new THREE.Object3D();const[p,yy]=jgk[k];o.position.set(k==='sensor'?-1.7:k==='beban'?.9:0,yy,k==='sensor'?-.85:0);p.add(o);r.tanda(KOMP[k][0],o,{tampak:()=>D3.pilih===k||(D3.b>.35&&!HP.matches&&k!=='masuk')})}
+  const pulse=silinder(.02,.02,.01,B.emas,0,-50,0);s.add(pulse);
+  r.klik=e=>{const h=r.sinar(e).intersectObjects(Object.values(bagian).flat(),true)[0];if(h)pilihKomp(h.object.userData.k)};
+  D3.b=0;const sorot=new Map();for(const k in bagian)for(const q of bagian[k])q.traverse(m=>{if(m.isMesh&&m.material.emissive&&m.material!==kawat){m.material=m.material.clone();sorot.set(m,k)}});
+  r.maju=dt=>{D3.b=redam(D3.b,D3.buka,4.5,dt);const b=D3.b;lapis.forEach(g=>{g.position.y=g.userData.dasar+g.userData.naik*b*.92});L4.rotation.z=b*.05;L4.position.x=-b*.25;
+    r.muat=[lerp(11,12.6,b),lerp(7.4,13.6,b)];r.t.y=lerp(-.7,1.75,b);gb.visible=b>.04;gb.scale.y=1;gb.position.y=0;const t0=-1.1,t1=L4.position.y-.1,o=new THREE.Object3D();[[-2.3,-1.7],[2.3,-1.7],[-2.3,1.7],[2.3,1.7]].forEach(([x,z],i)=>{o.position.set(x,(t0+t1)/2,z);o.scale.set(1,Math.max(.01,t1-t0),1);o.updateMatrix();gb.setMatrixAt(i,o.matrix)});gb.instanceMatrix.needsUpdate=true;
+    D3.uji=Math.max(0,D3.uji-dt);const uj=D3.uji>0?Math.min(1,D3.uji*1.6,(3-D3.uji)*2.2):0;kawat.emissiveIntensity=uj*3.6;hb.material.color.set(0xff6a2a).multiplyScalar(uj*.8);
+    const A=D3.jalur==='A';fa.hidup(A);fd.hidup(!A);fa.maju(dt);fd.maju(dt);jA.color.set(WARNA.ac).multiplyScalar(A?1.5:.16);jD.color.set(WARNA.dc).multiplyScalar(A?.16:1.5);outM.color.set(A?WARNA.ac:WARNA.dc).multiplyScalar(1.1);
+    tuas.rotation.y=redam(tuas.rotation.y,A?Math.PI:0,7,dt);om.color.set(WARNA.emas).multiplyScalar(1+.5*Math.sin(waktu*3));dl.forEach((m,i)=>m.color.set(uj>.1?0xff8a4a:WARNA.dc).multiplyScalar((waktu*3+i)%6<3?1.8:.25));
+    gambarLayar(uj>.05?'Menguji dengan beban':'Tersambung ke layanan');
+    for(const[m,k]of sorot){const t=k===D3.pilih?.16+.09*Math.sin(waktu*4):0;m.material.emissive.setHex(0xffc76a);m.material.emissiveIntensity=redam(m.material.emissiveIntensity,t,8,dt)}};
+  return r}};
+/* ───────── Percikan ───────── */
+class Percik{constructor(s,n=70){this.n=n;this.p=Array.from({length:n},()=>({h:0,v:V(0,0,0),x:V(0,-99,0)}));this.m=new THREE.InstancedMesh(new THREE.BoxGeometry(.03,.03,.16),nyala(0xffb45a,3.4),n);this.m.frustumCulled=false;s.add(this.m);this.i=0;this.d=new THREE.Object3D()}
+  sembur(p,k=30,g=1){for(let j=0;j<k;j++){const q=this.p[this.i++%this.n];q.h=.5+acak()*.7;q.x.copy(p);const a=acak()*6.28,b=acak();q.v.set(Math.cos(a)*b*3*g,2+acak()*4*g,Math.sin(a)*b*3*g)}}
+  maju(dt){this.p.forEach((q,i)=>{q.h-=dt;if(q.h>0){q.v.y-=9.5*dt;q.x.addScaledVector(q.v,dt);if(q.x.y<.05){q.x.y=.05;q.v.y*=-.35}this.d.position.copy(q.x);this.d.lookAt(q.x.x+q.v.x,q.x.y+q.v.y,q.x.z+q.v.z);this.d.scale.setScalar(clamp(q.h*2))}else{this.d.scale.setScalar(0)}this.d.updateMatrix();this.m.setMatrixAt(i,this.d.matrix)});this.m.instanceMatrix.needsUpdate=true}}
+
+/* ───────── Ruang 4: gangguan jalur ───────── */
+const G={ac:true,dc:true,src:true,pref:'D',pompa:true,aktif:'D',cari:null,tahap:4,t:0,terang:1};
+const TAHAP=[1.0,2.2,1.5];
+const okJalur=j=>G.src&&(j==='A'?G.ac:G.dc);
+function periksaJalur(){const lain=G.pref==='A'?'D':'A',mau=okJalur(G.pref)?G.pref:okJalur(lain)?lain:null;if(G.aktif&&!okJalur(G.aktif))G.aktif=null;
+  if(mau&&mau===G.aktif){G.cari=null;G.tahap=4}else{G.cari=mau;G.tahap=0;G.t=0}tulisG()}
+function setelG(k){G.ac=k!=='ac'&&k!=='dua';G.dc=k!=='dc'&&k!=='dua';G.src=k!=='src';periksaJalur()}
+function tulisG(){const k=!G.src?'src':!G.ac&&!G.dc?'dua':!G.ac?'ac':!G.dc?'dc':'normal';$$('[data-g]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===k));$$('[data-pref]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pref===G.pref));
+  $$('#urut li').forEach((l,i)=>{l.className=i===G.tahap?'kini':(i<G.tahap&&(G.tahap<4||G.pindah))?'lewat':''});
+  const e=$('#gTeks'),nm=j=>j==='A'?'jalur A':'jalur D',ada=G.pompa&&G.src&&G.ac;let t;
+  if(G.tahap===0)t=G.cari?`<strong>${G.aktif?'Permintaan pindah jalur terbaca.':'Jalur yang dipakai putus.'}</strong> Paket berikutnya ditahan sampai ada jalur lain yang terbukti layak.`:G.src?'<strong>Kedua jalur putus.</strong> Baterai masih berisi, tetapi tidak ada konverter yang bisa menyalurkannya.':'<strong>Baterai tidak tersedia.</strong> Kedua jalur berbagi sumber ini, jadi semua layanan berhenti.';
+  else if(G.tahap===1)t=`<strong>Menguji ${nm(G.cari)} dengan beban.</strong> Kumparan di modul menarik daya agar tegangannya terbaca saat bekerja.`;
+  else if(G.tahap===2)t=`<strong>SERM memeriksa cadangan.</strong> Energi terburuk di baterai harus cukup sampai paket layanan selesai.`;
+  else if(G.aktif)t=`<strong>Lampu dan audio memakai ${nm(G.aktif)}.</strong> ${!G.ac&&G.aktif==='D'&&G.pindah?'Inverter putus tidak mengganggu keduanya. ':''}${ada?'Pompa menyala lewat inverter.':G.ac?'Pompa dimatikan.':'Pompa berhenti karena hanya bisa memakai jalur AC.'}${!G.dc&&G.ac?' Konsumsi modul membuat cadangannya sedikit lebih ketat.':''}`;
+  else t='';
+  if(t){e.innerHTML=t;e.classList.toggle('buruk',!G.aktif&&!G.cari)}}
+const ruangGangguan={buat(){
+  const r=new Ruang('gangguan',{target:[.9,.7,-.6],lihat:[.12,.86],muat:[21,12],phi:[.35,1.35],fov:30}),s=r.s;if(HP.matches){r.muat=[19,13];r.t.x=.7}
+  paviliun(s,{jari:28,terang:.8});lampuStudio(s,{kunci:2.3,isi:.5,pos:[-6,15,7],luas:13,env:.55});
+  const klik=[];const dudukan=(x,z,k,rr=1.5)=>{const g=new THREE.Group();g.position.set(x,0,z);s.add(g);g.add(silinder(rr,rr+.12,.22,B.zamrud,0,.11,0,8));g.add(silinder(rr-.02,rr-.02,.05,B.emas,0,.235,0,8));g.add(silinder(rr-.09,rr-.09,.06,B.gelap,0,.238,0,8));if(k){g.userData.k=k;klik.push(g)}const l=nyala(WARNA.dc,1.2),t=mesh(new THREE.TorusGeometry(rr+.18,.035,6,64).rotateX(Math.PI/2),l,0,.06,0,{cast:false});g.add(t);g.userData.cincin=l;return g};
+  const bat=dudukan(-7,0,'src',1.75),bt=baterai3d(2.2,1.6,1.5,6);bt.g.position.y=.26;bat.add(bt.g);bt.isi(.8);
+  // Inverter: kotak dengan gelombang sinus di layarnya
+  const layar=(f)=>{const c=kanvas(256,128,()=>{}),t=teks(c),m=new THREE.MeshBasicMaterial({map:t});return{m,g(p,on){const g=c.getContext('2d');g.fillStyle='#031d17';g.fillRect(0,0,256,128);g.strokeStyle=on?f.w:'#3b2019';g.lineWidth=7;g.beginPath();for(let x=0;x<=256;x+=4)g[x?'lineTo':'moveTo'](x,64+(on?f.f(x,p):0));g.stroke();t.needsUpdate=true}}};
+  const inv=dudukan(-2.6,-3.4,'ac'),li=layar({w:'#8db7ff',f:(x,p)=>Math.sin(x*.05+p*6)*40});inv.add(bulat(1.9,1.35,1.3,.08,std({color:0x2c4f86,roughness:.4,metalness:.3}),0,.95,0));inv.add(mesh(new THREE.PlaneGeometry(1.3,.65),li.m,0,1.05,.66,{cast:false}));inv.add(massal(new THREE.BoxGeometry(.05,.3,1.2),B.baja,Array.from({length:14},(_,i)=>[-.78+i*.12,1.72,0])));
+  const ada=dudukan(1.9,-3.4,null,1.15);ada.add(bulat(1.35,.8,.95,.08,std({color:0x3a66a8,roughness:.4}),0,.66,0));ada.add(mesh(new THREE.ExtrudeGeometry(bintangBentuk(.24),{depth:.04,bevelEnabled:false}),B.emas,0,.68,.47));
+  const kon=dudukan(-2.6,3.4,'dc'),ld=layar({w:'#4fe0a8',f:()=>-14});kon.add(bulat(1.7,1.05,1.25,.08,std({color:0x12805d,roughness:.4,metalness:.25}),0,.8,0));kon.add(mesh(new THREE.PlaneGeometry(1.1,.5),ld.m,0,.85,.635,{cast:false}));kon.add(massal(new THREE.TorusGeometry(.2,.09,10,24).rotateX(Math.PI/2),B.tembaga,[[-.4,1.42,0],[.4,1.42,0]]));
+  // DSRC dengan selektor yang berputar di atasnya
+  const ds=dudukan(5,0,null,1.9);ds.add(bulat(2.5,.85,2.2,.1,fis({color:0x0c5a45,roughness:.3,metalness:.25,clearcoat:.7}),0,.68,0));for(const[a,b]of[[.98,.9]]){const q=bintangBentuk(a);q.holes.push(new THREE.Path(bintangBentuk(b).getPoints().reverse()));ds.add(mesh(new THREE.ExtrudeGeometry(q,{depth:.03,bevelEnabled:false}).rotateX(-Math.PI/2),B.emas,0,1.11,0))}
+  const sl=new THREE.Group();sl.position.y=1.16;ds.add(sl);sl.add(silinder(.42,.5,.22,B.emas,0,.1,0,8));const jm=nyala(WARNA.ac,1.4);sl.add(kotak(.16,.12,1.02,jm,0,.24,-.5,{cast:false}));
+  const kum=std({color:0xb06a3d,metalness:.7,roughness:.4,emissive:0xff4a12,emissiveIntensity:0}),kc=massal(new THREE.TorusGeometry(.17,.04,8,20).rotateY(Math.PI/2),kum,Array.from({length:7},(_,i)=>[-.45+i*.15,1.3,.86]));ds.add(kc);const kh=halo(0xff6a2a,2.6,0);kh.position.set(0,1.35,.86);ds.add(kh);
+  // Beban: mihrab kecil dengan lentera, dan pengeras suara
+  const lyn=dudukan(9.6,0,null,2.1);const mihrab=mesh(dinding(3.1,3.5,.35,[{w:2,h:2.9,x:0}]),B.plester,0,.26,-.95);lyn.add(mihrab);lyn.add(mesh(bingkai(2,2.9,.12,.1),B.emas,0,.26,-.8));lyn.add(mesh(isiLengkung(2,2.9),std({map:ulang(T.zamrud,.7),roughness:.4}),0,.26,-1.05));
+  const lt=[-.55,0,.55].map((x,i)=>{const l=lentera3d(.72);l.g.position.set(x,i===1?2.15:1.75,-.55);l.g.add(kotak(.015,1.2,.015,B.emas,0,.95,0));lyn.add(l.g);return l});const sp=speaker3d(.72);sp.g.position.set(1.05,.26,.55);sp.g.rotation.y=-.25;lyn.add(sp.g);const pl=new THREE.PointLight(0xffb060,0,8,1.6);pl.position.set(0,1.9,.4);lyn.add(pl);
+  // Pompa dan bak wudu
+  const pm=dudukan(-.4,-7.2,null,1.7);pm.add(mesh(new THREE.LatheGeometry([[0,.05],[1.15,.05],[1.3,.6],[1.2,.62],[1.05,.16],[0,.16]].map(a=>new THREE.Vector2(...a)),8),B.marmer,.25,.24,0));const air=fis({color:0x3aa6a0,roughness:.05,transparent:true,opacity:.75,clearcoat:1});pm.add(mesh(new THREE.CircleGeometry(1.13,24).rotateX(-Math.PI/2),air,.25,.68,0,{cast:false}));pm.add(silinder(.1,.12,1.25,B.emas,.25,.85,0,12));
+  const NA=70,tt=new THREE.InstancedMesh(new THREE.SphereGeometry(.05,8,6),nyala(0xa9f2ec,1.1),NA);tt.frustumCulled=false;pm.add(tt);let pa=1;
+  // Jalur
+  const y=.42,A=WARNA.ac,H=WARNA.dc,f={a1:new Aliran(s,[[-5.8,y,-.4],[-4.9,y,-.4],[-4.9,y,-3.4],[-3.6,y,-3.4]],{warna:A,n:14}),a2:new Aliran(s,[[-1.6,y,-3.4],[1.1,y,-3.4]],{warna:A,n:7}),a3:new Aliran(s,[[2.7,y,-3.4],[4.4,y,-3.4],[4.4,y,-1.1]],{warna:A,n:10}),p:new Aliran(s,[[-1.1,y,-3.9],[-.4,y,-3.9],[-.4,y,-5.9]],{warna:A,n:7}),
+    d1:new Aliran(s,[[-5.8,y,.4],[-4.9,y,.4],[-4.9,y,3.4],[-3.5,y,3.4]],{warna:H,n:14}),d2:new Aliran(s,[[-1.7,y,3.4],[4.4,y,3.4],[4.4,y,1.1]],{warna:H,n:20}),o:new Aliran(s,[[6.3,y,-.3],[8,y,-.3]],{warna:0xffd08a,n:6}),t:new Aliran(s,[[8,.32,.75],[7.1,.32,.75],[6.2,.32,.75]],{warna:0xffffff,n:5,r:.04,besar:.05,laju:1.2,terang:1.3})};
+  for(const k of['a1','a2','a3','p','d1','d2','o','t'])f[k].penuh(!['a2','a3'].includes(k));
+  const pc=new Percik(s);const lok={ac:V(-2.6,1.7,-3.2),dc:V(-2.6,1.5,3.4),src:V(-7,1.9,0)};const lama={ac:true,dc:true,src:true};
+  const st=(k,a,b)=>()=>k();r.lb={src:r.tanda('Baterai PLTS',[-7,2.3,0]),ac:r.tanda('Inverter',[-2.6,2.1,-3.4]),dc:r.tanda('Konverter DC/DC',[-2.6,1.9,3.4]),ada:r.tanda('Adaptor AC/DC',[1.9,1.35,-3.4],{kelas:'kecil'}),ds:r.tanda('DSRC',[5,1.75,0]),l:r.tanda('Lampu dan audio',[9.6,3.9,-.9]),p:r.tanda('Pompa',[-.4,2.1,-7.2])};
+  const cari=e=>{const h=r.sinar(e).intersectObjects(klik,true)[0];let o=h&&h.object;while(o&&!o.userData.k)o=o.parent;return o&&o.userData.k};
+  r.klik=e=>{const k=cari(e);if(k){G[k]=!G[k];G.pindah=true;periksaJalur()}};
+  const d=new THREE.Object3D();let v=1,vs=1,sudut=Math.atan2(0,1);
+  r.maju=dt=>{
+    if(G.tahap<3&&(G.cari||G.tahap===0&&G.t<1.2)){G.t+=dt;if(G.cari&&G.t>=TAHAP[G.tahap]){G.t=0;G.tahap++;if(G.tahap===3){G.aktif=G.cari;G.cari=null;G.tahap=4;G.pindah=true}tulisG()}}
+    for(const k in lama)if(lama[k]!==G[k]){lama[k]=G[k];if(!G[k])pc.sembur(lok[k],46);r.lb[k].el.classList.toggle('mati',!G[k])}
+    for(const k in lok)if(!G[k]&&acak()<dt*.9)pc.sembur(lok[k],7,.6);
+    const cA=G.cari==='A'&&G.tahap>=1,cD=G.cari==='D'&&G.tahap>=1,jA=okJalur('A')&&(G.aktif==='A'||cA),jD=okJalur('D')&&(G.aktif==='D'||cD),pmp=G.pompa&&okJalur('A');
+    f.a1.hidup(jA||pmp);f.a2.hidup(jA&&f.a1.sampai);f.a3.hidup(jA&&f.a2.sampai);f.p.hidup(pmp&&f.a1.sampai);f.d1.hidup(jD);f.d2.hidup(jD&&f.d1.sampai);
+    const tiba=G.aktif==='A'?f.a3.sampai:G.aktif==='D'?f.d2.sampai:false;f.o.hidup(tiba);f.t.hidup(f.o.sampai);for(const k in f)f[k].maju(dt);
+    const on=f.o.sampai?1:0;v=redam(v,on,on?6:9,dt);vs=redam(vs,on,6,dt);lt.forEach((l,i)=>l.terang(v*(on&&v<.9&&Math.sin(waktu*50+i)>.3?.7:1)));sp.suara(vs,waktu);pl.intensity=v*14;
+    const uji=G.cari&&G.tahap===1&&(G.cari==='A'?f.a3.sampai:f.d2.sampai)?1:0;kum.emissiveIntensity=redam(kum.emissiveIntensity,uji*4,6,dt);kh.material.color.set(0xff6a2a).multiplyScalar(kum.emissiveIntensity*.18);
+    const ar=G.aktif||(G.tahap>=3?G.cari:null);sudut=redam(sudut,ar==='D'?Math.PI-.55:ar==='A'?.55:Math.PI/2,6,dt);sl.rotation.y=sudut;jm.color.set(ar==='A'?WARNA.ac:ar==='D'?WARNA.dc:WARNA.bata).multiplyScalar(ar?1.6:.7);
+    for(const[g,k]of[[bat,'src'],[inv,'ac'],[kon,'dc']])g.userData.cincin.color.set(G[k]?WARNA.dc:WARNA.bata).multiplyScalar(G[k]?.7:1.2+Math.sin(waktu*7)*.8);ds.userData.cincin.color.set(G.aktif?WARNA.dc:0xffb04a).multiplyScalar(.9);for(const g of[ada,lyn,pm])g.userData.cincin.color.set(WARNA.emas).multiplyScalar(.5);
+    bt.isi(G.src?.78:.0,G.src?1:.2);r.tl=(r.tl||0)+dt;if(r.tl>.06){r.tl=0;li.g(waktu,f.a1.sampai);ld.g(waktu,f.d1.sampai)}
+    pa=redam(pa,f.p.sampai?1:0,3,dt);for(let i=0;i<NA;i++){const u=(waktu*.9+i/NA)%1,a=i*2.4,q=pa;d.position.set(.25+Math.cos(a)*u*.85*q,1.45+(u*1.7-u*u*2.6)*q,Math.sin(a)*u*.85*q);d.scale.setScalar(pa>.05&&d.position.y>.66?.6+.6*pa:0);d.updateMatrix();tt.setMatrixAt(i,d.matrix)}tt.instanceMatrix.needsUpdate=true;
+    pc.maju(dt)};
+  return r}};
+
+/* ───────── Ruang 5: laboratorium uji beban ───────── */
+const U={p:0,vs:N.vs,r:[N.r1,N.r2]};
+const ruangUji={buat(){
+  const r=new Ruang('uji',{target:[0,2.15,0],lihat:[.1,1.32],muat:[13.6,7.6],phi:[.7,1.5],fov:30}),s=r.s;
+  paviliun(s,{lantai:'marmer',kabut:0x8fb3a0,latar:0xc9d8cb,sinar:0xffe6b8,terang:.95,jari:18});lampuStudio(s,{kunci:1.75,isi:.55,pos:[-5,13,9],env:.5,studioO:{dinding:0x6f9583,lantai:0x3f6656,atas:3}});
+  const meja=[];[-3.35,3.35].forEach((x,i)=>{const g=new THREE.Group();g.position.x=x;s.add(g);
+    g.add(bulat(5.7,.24,3.3,.06,B.zamrud,0,1.02,0));g.add(bulat(5.76,.06,3.36,.02,B.emas,0,.9,0));for(const a of[-2.3,2.3]){const k=silinder(.42,.6,.88,B.marmer,a,.44,0,8);g.add(k)}
+    // Voltmeter analog
+    const v=new THREE.Group();v.position.set(0,3.35,-.75);g.add(v);const ring=silinder(1.42,1.42,.36,B.emas,0,0,0,64);ring.rotation.x=Math.PI/2;v.add(ring);g.add(silinder(.12,.2,1,B.emas,0,1.6,-.75,16));
+    const mk=kanvas(512,512,(c,w)=>{c.fillStyle='#f6f4e6';c.beginPath();c.arc(256,256,256,0,7);c.fill();const sud=q=>(-220+(q-14)/12*260)*Math.PI/180;c.lineWidth=26;c.strokeStyle='#d9553a';c.beginPath();c.arc(256,256,206,sud(14),sud(21.6));c.stroke();c.strokeStyle='#1c8a63';c.beginPath();c.arc(256,256,206,sud(21.6),sud(26));c.stroke();
+      c.fillStyle='#0b2f26';c.strokeStyle='#0b2f26';c.textAlign='center';c.textBaseline='middle';c.font='600 40px "Readex Pro",sans-serif';for(let q=14;q<=26;q++){const a=sud(q);c.lineWidth=q%2?3:6;c.beginPath();c.moveTo(256+Math.cos(a)*192,256+Math.sin(a)*192);c.lineTo(256+Math.cos(a)*(q%2?176:164),256+Math.sin(a)*(q%2?176:164));c.stroke();if(q%2===0)c.fillText(q,256+Math.cos(a)*132,256+Math.sin(a)*132)}
+      const a=sud(21.6);c.strokeStyle='#b0311a';c.lineWidth=7;c.beginPath();c.moveTo(256+Math.cos(a)*225,256+Math.sin(a)*225);c.lineTo(256+Math.cos(a)*160,256+Math.sin(a)*160);c.stroke();c.font='500 34px "Readex Pro",sans-serif';c.fillText('volt',256,352)});
+    v.add(mesh(new THREE.CircleGeometry(1.3,64),std({map:teks(mk),roughness:.6}),0,0,.185,{cast:false}));const jr=new THREE.Group();jr.position.z=.23;const jn=mesh(new THREE.ConeGeometry(.055,1.12,8).translate(0,.5,0),std({color:0x8f2413,roughness:.4}),0,0,0);jr.add(jn);const hb=silinder(.12,.12,.08,B.emas,0,0,0,20);hb.rotation.x=Math.PI/2;jr.add(hb);v.add(jr);const kc=mesh(new THREE.CircleGeometry(1.32,48),fis({color:0xffffff,transparent:true,opacity:.1,roughness:.03,clearcoat:1,depthWrite:false}),0,0,.32,{cast:false});v.add(kc);
+    // Sumber, kabel dengan hambatan, dan beban
+    const bt=baterai3d(1.15,.95,.85,4);bt.g.position.set(-2.1,1.14,.75);bt.isi(.85);g.add(bt.g);
+    const km=std({color:0x9c5f39,metalness:.65,roughness:.4,emissive:0xff3b0a,emissiveIntensity:0}),kp=[];for(let q=0;q<=90;q++){const t=q/90;kp.push(V(-1.4+t*1.55,1.42+Math.sin(t*Math.PI*18)*.15,.75+Math.cos(t*Math.PI*18)*.15))}const kab=mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(kp),260,.045,8),km);g.add(kab);const kh=halo(0xff5a1a,2.6,0);kh.position.set(-.62,1.45,.85);g.add(kh);
+    const al=new Aliran(g,[[-1.55,1.24,1.1],[.2,1.24,1.1],[1.6,1.24,1.1],[1.6,1.24,.6]],{warna:0xffc860,pipa:false,n:16,besar:.055,laju:1.4});
+    const lt=[];for(let q=0;q<6;q++){const l=lentera3d(q===5?.62:.5);l.g.position.set(-2.35+q*.94,5.25-Math.abs(q-2.5)*.02,-.55);l.g.add(kotak(.012,.5,.012,B.emas,0,.6,0));g.add(l.g);lt.push(l)}g.add(kotak(5.3,.07,.07,B.emas,0,5.95,-.55));for(const a of[-2.62,2.62])g.add(silinder(.05,.05,4.85,B.emas,a,3.55,-.55,10));
+    const sp=speaker3d(.78);sp.g.position.set(2.05,1.14,-.15);sp.g.rotation.y=-.2;g.add(sp.g);
+    const vm=nyala(WARNA.dc,1),bs=new THREE.ExtrudeGeometry(bintangBentuk(.34),{depth:.12,bevelEnabled:false});const vo=mesh(bs,vm,-2.15,3.4,-.5,{cast:false});g.add(vo);const vh=halo(WARNA.dc,1.8,.4);vh.position.copy(vo.position);g.add(vh);
+    const uap=new THREE.InstancedMesh(new THREE.SphereGeometry(.05,6,5),new THREE.MeshBasicMaterial({color:new THREE.Color(0xff8a4a).multiplyScalar(1.4),transparent:true,opacity:.55,depthWrite:false}),24);uap.frustumCulled=false;g.add(uap);
+    const lb=r.tanda('',[x,1.9,1.7],{kelas:'nostem'});meja.push({jr,km,kh,al,lt,sp,vm,vh,vo,uap,lb,v:24,g})});
+  const tulis=()=>{const st=[];U.r.forEach((R0,i)=>{const pf=Mesin.proof(U.vs,R0,U.p),v=pf.actual,lolos=pf.accept,I=v?U.p/v:0;st.push({v,lolos,I});const b=U.p<.5;const el=$('#v'+(i+1));el.className=lolos?'':'tolak';
+      el.innerHTML=v===null?`Jalur ${i+1}<b>Runtuh</b>Daya sebesar ini tidak bisa disalurkan`:`Jalur ${i+1}<b>${id(v,2)} V</b>${b?'Tampak layak, tetapi belum diuji':lolos?'Lolos uji berbeban':v>=N.ambang?'Terlalu dekat ambang untuk galat 0,1 V':'Ditolak, di bawah 21,6 V'}`;
+      meja[i].lb.el.innerHTML=v===null?`Jalur ${i+1}: <b>runtuh</b>`:`Jalur ${i+1}: <b>${id(v,2)} V</b>`;meja[i].lb.w=0});r.st=st;
+    $('#oVs').textContent=id(U.vs,1)+' V';$('#oBb').textContent=id(U.p,U.p%1>.05?1:0)+' W';$('#oR1').textContent=id(U.r[0],3)+' Ω';$('#oR2').textContent=id(U.r[1],3)+' Ω'};
+  r.tulis=tulis;tulis();const d=new THREE.Object3D();
+  r.maju=dt=>{meja.forEach((m,i)=>{const q=r.st[i],tv=q.v===null?14:q.v,beban=U.p>.5;m.kec=(m.kec||0)+((tv-m.v)*70-(m.kec||0)*9)*dt;m.v+=m.kec*dt;const j=tv<N.ambang&&beban?Math.sin(waktu*31+i)*.06:0;m.jr.rotation.z=(130-(clamp(m.v+j,13.7,26.2)-14)/12*260)*Math.PI/180;
+      const panas=q.v===null?60:q.I*q.I*U.r[i],pk=clamp(panas/26);m.km.emissiveIntensity=redam(m.km.emissiveIntensity,pk*3.2,4,dt);m.kh.material.color.set(0xff5a1a).multiplyScalar(m.km.emissiveIntensity*.16);
+      m.al.hidup(beban&&q.v!==null);m.al.kuat=.4+q.I*.22;m.al.maju(dt);
+      const kv=q.v===null?0:Math.pow(clamp((m.v-15)/(24-15)),1.7),kedip=tv<N.ambang?.75+.25*Math.sin(waktu*23+Math.sin(waktu*7)*3):1,nyl=clamp(U.p/107*6,0,6);m.lt.forEach((l,k)=>{l.a=redam(l.a||0,beban?clamp(nyl-k)*kv*kedip:0,7,dt);l.terang(l.a)});m.sp.suara(beban?kv*clamp(U.p/107):0,waktu);
+      const c=!beban?0xffc05a:q.lolos?WARNA.dc:WARNA.bata;m.vm.color.set(c).multiplyScalar(1.3);m.vh.material.color.set(c).multiplyScalar(.35);m.vo.rotation.z+=dt*.25;
+      for(let k=0;k<24;k++){const u=(waktu*.55+k/24)%1;d.position.set(-1.3+((k*.618)%1)*1.4+Math.sin(u*7+k)*.08,1.5+u*1.1,.75+Math.cos(k)*.12);d.scale.setScalar(pk>.12?(1-u)*pk*1.4:0);d.updateMatrix();m.uap.setMatrixAt(k,d.matrix)}m.uap.instanceMatrix.needsUpdate=true})};
+  return r}};
+
+/* ───────── Ruang 6: timbangan SERM ─────────
+   Kiri: budget() riset, energi di atas SOC 40% setelah SOC dikurangi 3 poin dan SOH 5 poin.
+   Kanan: energy() riset pada efisiensi terendah dan beban 1,1 kali. */
+const S={soc:72,soh:85,p:1200,g:'normal',e1:true,e2:true,p1:true,p2:true};
+const punyaP1=p=>p.M.slice(0,4).some(v=>v>0),punyaP2=p=>p.M.slice(4).some(v=>v>0);
+function hitungSerm(q=S){const f=KODE[q.g],soc=q.soc/100,soh=q.soh/100,sedia=Math.max(0,Mesin.budget(soc,soh)),rt=Mesin.routes('DUAL',f);
+  const cocok=Mesin.PLANS.filter(p=>!!p.a===q.e1&&!!p.b===q.e2&&punyaP1(p)===q.p1&&punyaP2(p)===q.p2);let x=null;
+  for(const r of rt)for(const p of cocok){const daya=Mesin.powerok(p,r,f,q.p),e=Mesin.energy(p,r,'DUAL',f),n=(daya?0:1e6)+e+p.PK*1e-6;if(!x||n<x.n)x={n,r,p,e,daya}}
+  if(!x)return{sedia,x:null,perlu:0,b:[],energi:false,daya:false,puncak:0,batas:q.p};
+  const kS=1.1/(x.r==='A'?.9:.86),kM=1.1/.9,b=[['dasar',48*kS]];if(q.e1)b.push(['e1',70*kS]);if(q.e2)b.push(['e2',70*kS]);if(q.p1)b.push(['p1',62.5*kM]);if(q.p2)b.push(['p2',62.5*kM]);b.push(['modul',x.e-b.reduce((a,c)=>a+c[1],0)]);
+  const D=x.r==='D';return{sedia,x,perlu:x.e,b,energi:x.e<=sedia+1e-9,daya:x.daya,puncak:(D?Math.max(...x.p.S):x.p.PK)*1.1,batas:D?150:q.p,jejak:Mesin.worstTrace({...x,arch:'DUAL',fault:f},soc,soh,q.p)}}
+const ruangSerm={buat(){
+  const r=new Ruang('serm',{target:[0,3.4,0],lihat:[.1,1.36],muat:[15.6,8.9],phi:[.7,1.5],fov:30}),s=r.s;
+  paviliun(s,{kabut:0x13443a,latar:0x115643,sinar:0xffb964,terang:1.15,jari:18});lampuStudio(s,{kunci:2.7,isi:.5,warna:0xffe6bd,pos:[-6,13,9],env:.75});
+  // Tiang dan lengan
+  s.add(silinder(1.7,2,.35,B.zamrud,0,.17,-.4,8),silinder(1.45,1.6,.16,B.emas,0,.42,-.4,8));s.add(mesh(new THREE.LatheGeometry([[.75,.5],[.42,.9],[.2,1.3],[.16,3],[.3,3.2],[.16,3.4],[.13,5.4],[.34,5.6],[.2,5.8],[0,5.85]].map(a=>new THREE.Vector2(...a)),32),B.emas,0,0,-.4));
+  const lengan=new THREE.Group();lengan.position.set(0,5.95,-.4);s.add(lengan);const bl=new THREE.Shape();bl.moveTo(-3.7,-.05);bl.quadraticCurveTo(-1.8,.34,0,.3);bl.quadraticCurveTo(1.8,.34,3.7,-.05);bl.lineTo(3.7,.07);bl.quadraticCurveTo(1.8,.62,0,.56);bl.quadraticCurveTo(-1.8,.62,-3.7,.07);const bg=new THREE.ExtrudeGeometry(bl,{depth:.2,bevelEnabled:true,bevelSize:.025,bevelThickness:.025,bevelSegments:2}).translate(0,-.3,-.1);lengan.add(mesh(bg,B.emas));
+  const bt=mesh(new THREE.ExtrudeGeometry((()=>{const q=bintangBentuk(.62);q.holes.push(new THREE.Path(bintangBentuk(.42).getPoints().reverse()));return q})(),{depth:.12,bevelEnabled:false}),B.emas,0,.12,.1);lengan.add(bt);const jrm=nyala(WARNA.dc,1.4),jr=mesh(new THREE.ConeGeometry(.06,1.05,4).translate(0,.52,0),jrm,0,.55,0,{cast:false});lengan.add(jr);
+  const piring=[-1,1].map(x=>{const g=new THREE.Group();s.add(g);g.add(mesh(new THREE.LatheGeometry([[0,-.22],[.9,-.17],[1.42,.02],[1.5,.12],[1.44,.12],[1.36,.05],[.88,-.1],[0,-.14]].map(a=>new THREE.Vector2(...a)),64),std({color:0xd2a552,metalness:1,roughness:.24,side:THREE.DoubleSide})));
+    const rantai=massal(new THREE.TorusGeometry(.055,.014,5,10),B.emas,[0,1,2].flatMap(i=>Array.from({length:27},(_,k)=>{const a=i*2.094+.5,t=k/26,rr=1.44*(1-t);return[Math.sin(a)*rr,.12+t*2.5,Math.cos(a)*rr,a,.5,k%2?1.57:0]})),{recv:false});g.add(rantai);return g});
+  // Kiri: butir energi, 25 Wh tiap balok. Kanan: anak timbangan layanan
+  const NK=80,BK=25,em=fis({color:0x18b383,roughness:.15,transparent:true,opacity:.92,clearcoat:1,emissive:0x0f8f66,emissiveIntensity:.8}),kub=new THREE.InstancedMesh(new RoundedBoxGeometry(.36,.36,.36,2,.05),em,NK);kub.castShadow=true;kub.frustumCulled=false;piring[0].add(kub);
+  const susun=[];for(let i=0,l=0;i<NK;l++){const n=l%2?3:4;for(let a=0;a<n&&i<NK;a++)for(let b=0;b<n&&i<NK;b++){susun.push([(a-(n-1)/2)*.41,-.08+.2+l*.375,(b-(n-1)/2)*.41]);i++}}const kx=susun.map(()=>({y:3.2,k:0,on:false}));
+  const at={};const bn={dasar:0xc9b98c,e1:0xe6b95a,e2:0xe6b95a,p1:0x7aa7c9,p2:0x7aa7c9,modul:0x8fae9f};const tp={e1:[-.55,.12],e2:[.55,.12],p1:[-.42,.9],p2:[.42,.9],dasar:[-.42,-.72],modul:[.42,-.72]};
+  for(const k in tp){const g=new THREE.Group(),m=std({color:bn[k],metalness:.85,roughness:.28});const b=mesh(new THREE.CylinderGeometry(1,1.06,1,32).translate(0,.5,0),m);g.add(b);const a=new THREE.Group();g.add(a);
+    if(k==='dasar'){const l=lentera3d(.4);l.g.position.y=.17;l.terang(.35);a.add(l.g)}else if(k[0]==='e'){const l=lentera3d(.5);l.g.position.set(-.17,.22,0);l.terang(.8);const q=speaker3d(.3);q.g.position.x=.2;a.add(l.g,q.g)}else if(k[0]==='p'){const q=mesh(new THREE.LatheGeometry([[0,0],[.13,.03],[.19,.15],[.14,.3],[.05,.45],[0,.55]].map(z=>new THREE.Vector2(...z)),20),fis({color:0x4fc4cf,roughness:.08,clearcoat:1,transparent:true,opacity:.9}),0,.02,0);a.add(q)}else a.add(mesh(new THREE.ExtrudeGeometry(bintangBentuk(.12),{depth:.05,bevelEnabled:false}).rotateX(-Math.PI/2),B.zamrud,0,0,0));
+    g.position.set(tp[k][0],-.12,tp[k][1]);piring[1].add(g);at[k]={g,b,a,s:0}}
+  // Baterai besar: susut SOH, batas minimum, dan energi yang bisa dipakai
+  const bs=new THREE.Group();bs.position.set(-6.3,0,-1.9);s.add(bs);const bh=4.4;bs.add(silinder(1.05,1.15,.24,B.zamrud,0,.12,0,8),silinder(.98,.98,.18,B.gelap,0,bh+.44,0,48),silinder(.3,.3,.2,B.emas,0,bh+.6,0,24));const lap=(w,k,o)=>{const m=mesh(new THREE.CylinderGeometry(.82,.82,1,40).translate(0,.5,0),o||nyala(w,k),0,0,0,{cast:false});bs.add(m);return m};
+  const lm=lap(0xd9a441,.45),lu=lap(0,0,std({color:0x5fae90,roughness:.6,transparent:true,opacity:.55})),le=lap(WARNA.dc,.85),lk=lap(0,0,std({color:0x1c3a33,roughness:.9})),lr=lap(0,0,std({color:0x57605a,roughness:1}));bs.add(mesh(new THREE.CylinderGeometry(.9,.9,bh,48,1,true).translate(0,bh/2,0),B.kaca,0,.28,0,{cast:false}));for(let i=0;i<=10;i++)bs.add(mesh(new THREE.TorusGeometry(.92,i%5?.008:.02,6,48).rotateX(Math.PI/2),B.emas,0,.28+bh*i/10,0,{cast:false}));
+  // Gerbang daya: tiang cahaya harus muat di bawah ambang
+  const gd=new THREE.Group();gd.position.set(6.2,0,-1.9);s.add(gd);const gh=4.6;gd.add(mesh(dinding(2.5,gh+.5,.5,[{w:1.6,h:gh-.1,x:0}]),B.plester,0,0,0));gd.add(mesh(bingkai(1.6,gh-.1,.12,.1),B.emas,0,0,.24));gd.add(silinder(1.5,1.6,.12,B.zamrud,0,.06,.1,8));const tm=nyala(WARNA.emas,1.2),ti=mesh(new THREE.CylinderGeometry(.34,.34,1,24).translate(0,.5,0),tm,0,.12,.1,{cast:false});gd.add(ti);const am=nyala(0xffffff,1.1),amb=kotak(1.56,.06,.16,am,0,1,.3,{cast:false});gd.add(amb);
+  r.tanda('Energi tersedia',piring[0],{});r.label[0].pos=(()=>{const o=new THREE.Object3D();o.position.y=2.75;piring[0].add(o);return o})();{const o=new THREE.Object3D();o.position.y=2.75;piring[1].add(o);r.l2=r.tanda('Kebutuhan',o)}r.l1=r.label[0];
+  // Enam belas selang waktu: sisa energi terburuk sepanjang empat jam
+  const tl=[];for(let i=0;i<16;i++){const x=-3.6+i*.48,z=2.75-Math.pow((i-7.5)/7.5,2)*.55,m=nyala(WARNA.dc,1),g=mesh(new THREE.BoxGeometry(.3,1,.3).translate(0,.5,0),m,x,.1,z,{cast:false});s.add(g);tl.push({g,m});s.add(kotak(.4,.1,.4,B.emasKusam,x,.05,z))}r.tanda('Sisa energi, 16 selang',[0,1.75,2.75],{kelas:'nostem kecil'});
+  r.tanda('Kapasitas 2 kWh',[-6.3,5.2,-1.9],{kelas:'kecil'});r.tanda('Batas daya jalur',[6.2,5.5,-1.9],{kelas:'kecil'});
+  const o=new THREE.Object3D();let sud=0,kec=0,hs=hitungSerm(),puncak=0,ba=1;
+  r.tulis=()=>{hs=hitungSerm();$('#oSoc').textContent=S.soc+'%';$('#oSoh').textContent=S.soh+'%';$('#oPm').textContent=id(S.p)+' W';$$('[data-s]').forEach(b=>b.setAttribute('aria-pressed',S[b.dataset.s]));$$('[data-sg]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sg===S.g));
+    const e=$('#sTeks'),ok=hs.energi&&hs.daya,air=!hs.daya&&S.g==='ac'&&(S.p1||S.p2);e.classList.toggle('buruk',!ok);
+    e.innerHTML=(ok?`<strong>Muat, sisa ${id(hs.sedia-hs.perlu,1)} Wh.</strong> `:air?'<strong>Pompa tidak bisa dilayani.</strong> Jalur AC sedang gagal. ':!hs.daya?'<strong>Daya puncak melewati batas jalur.</strong> ':`<strong>Kurang ${id(hs.perlu-hs.sedia,1)} Wh.</strong> `)+`Lewat jalur ${hs.x.r}: tersedia ${id(hs.sedia,1)} Wh, perlu ${id(hs.perlu,1)} Wh. Daya puncak ${id(hs.puncak,1)} W dari ${id(hs.batas)} W.`;
+    r.l1.el.innerHTML=`Tersedia <b>${id(hs.sedia)} Wh</b>`;r.l2.el.innerHTML=`Perlu <b>${id(hs.perlu)} Wh</b>`;r.l1.w=r.l2.w=0};r.tulis();
+  r.maju=dt=>{const skala=Math.max(hs.sedia,hs.perlu,200),tuju=clamp((hs.sedia-hs.perlu)/skala*.62,-.27,.27);kec+=((tuju-sud)*26-kec*3.1)*dt;sud+=kec*dt;lengan.rotation.z=sud;jrm.color.set(tuju>=0?WARNA.dc:WARNA.bata).multiplyScalar(1.6);
+    piring.forEach((p,i)=>{const x=i?3.66:-3.66;p.position.set(Math.cos(sud)*x,5.95+Math.sin(sud)*x-2.75,-.4);p.rotation.z=-kec*.12});
+    const n=hs.sedia/BK;kx.forEach((q,i)=>{const t=clamp(n-i),on=t>.02;if(on&&!q.on){q.y=1.6+i*.02;q.v=0}q.on=on;q.k=redam(q.k,on?.35+.65*t:0,9,dt);const[x,y,z]=susun[i];if(on){q.v=(q.v||0)-9*dt;q.y+=q.v*dt;if(q.y<0){q.y=0;q.v*=-.28}}o.position.set(x,y+q.y,z);o.rotation.set(0,0,0);o.scale.setScalar(Math.max(.0001,q.k));o.updateMatrix();kub.setMatrixAt(i,o.matrix)});kub.instanceMatrix.needsUpdate=true;
+    const ada=Object.fromEntries(hs.b);for(const k in at){const a=at[k],e=ada[k]||0;a.s=redam(a.s,e?1:0,8,dt);const h=e?Math.max(.12,Math.cbrt(e/90)*.62):a.h||.3;a.h=h;const rr=h*.56;a.b.scale.set(rr*a.s,h*a.s,rr*a.s);a.a.position.y=h*a.s;a.a.scale.setScalar(Math.max(.001,a.s));a.g.visible=a.s>.02}
+    tl.forEach(({g,m},i)=>{const v=hs.jejak.remaining[i+1],p=hs.x.p;g.scale.y=redam(g.scale.y,v>0?.06+v/600*1.25:.06,8,dt);m.color.set(v<0?WARNA.bata:p.M[i]?WARNA.ac:p.S[i]>12?WARNA.emas:WARNA.dc).multiplyScalar(v<0?1.5:.95)});
+    const H=bh,soh=S.soh/100,h0=soh-.05,mn=Math.min(.4,S.soc/100)*h0,ss=Math.max(mn,(S.soc/100-.03)*h0),sp=S.soc/100*soh;const set=(m,a,b)=>{m.ya=redam(m.ya??a,a,8,dt);m.yb=redam(m.yb??b,b,8,dt);m.position.y=.28+m.ya*H;m.scale.y=Math.max(.0001,(m.yb-m.ya)*H);m.visible=m.yb-m.ya>.002};set(lm,0,mn);set(le,mn,ss);set(lu,ss,sp);set(lk,sp,soh);set(lr,soh,1);
+    puncak=redam(puncak,hs.puncak,7,dt);ba=redam(ba,hs.batas,9,dt);const ys=v=>Math.sqrt(v/1200)*(gh-1.1);ti.scale.y=Math.max(.01,ys(puncak));amb.position.y=.12+ys(ba);tm.color.set(hs.daya?WARNA.emas:WARNA.bata).multiplyScalar(hs.daya?1.1:1.5+Math.sin(waktu*8)*.5)};
+  return r}};
+
+/* ───────── Ruang 7: dua masjid ───────── */
+const D2={jam:19.2,g:'ac',putar:false,soc:72,soh:85};
+const hasilD2=()=>['AC','DUAL'].map(a=>Mesin.select(a,KODE[D2.g],D2.soc/100,D2.soh/100,1200));
+const ruangBanding={buat(){
+  const r=new Ruang('banding',{target:[0,7,2],lihat:[0,1.43],muat:[61,26],phi:[.8,1.5],theta:[-.8,.8],fov:26}),s=r.s;if(HP.matches){r.muat=[56,30]}
+  const L=langit();s.add(L.m);const W0=warnaLangit(-.13,{atas:new THREE.Color(),bawah:new THREE.Color(),cahaya:new THREE.Color()});
+  s.fog=new THREE.Fog(0,70,300);s.userData.jauh=[-15,240];const hemi=new THREE.HemisphereLight(0x8cc4b8,0x12382b,1.15),bl=new THREE.DirectionalLight(0xa9d4e0,1.25);bl.position.set(-30,46,40);bl.castShadow=true;bl.shadow.mapSize.setScalar(HP.matches?1024:2048);Object.assign(bl.shadow.camera,{left:-46,right:46,top:36,bottom:-30,near:5,far:150});bl.shadow.normalBias=.06;s.add(hemi,bl);
+  s.add(mesh(new THREE.CircleGeometry(400,48).rotateX(-Math.PI/2),std({color:0x24483a,roughness:1,map:ulang(T.derau,120)}),0,-.03,0,{cast:false}));
+  s.add(mesh(new THREE.PlaneGeometry(66,17).rotateX(-Math.PI/2),std({map:(()=>{const t=ulang(T.gelap,18,4.6);return t})(),roughness:.4}),0,0,20.5,{cast:false}));
+  const P=[-15.5,15.5].map((x,i)=>{const M=masjid({ringkas:true});M.g.position.set(x,0,0);if(i)M.g.scale.x=-1;s.add(M.g);
+    const f=new THREE.Group();f.position.set(x,0,17.5);s.add(f);f.add(mesh(new THREE.LatheGeometry([[0,.1],[2.4,.1],[2.7,1],[2.5,1.04],[2.2,.3],[0,.3]].map(a=>new THREE.Vector2(...a)),8),B.marmer));f.add(mesh(new THREE.CircleGeometry(2.4,24).rotateX(-Math.PI/2),fis({color:0x2b8a86,roughness:.05,clearcoat:1}),0,.92,0,{cast:false}));f.add(silinder(.16,.24,2.2,B.emas,0,1.1,0,12));const t=new THREE.InstancedMesh(new THREE.SphereGeometry(.09,6,5),nyala(0xb4f5ee,1),90);t.frustumCulled=false;f.add(t);
+    const b=new THREE.Group();b.position.set(x+(i?11.8:-11.8),0,15.5);s.add(b);b.add(silinder(1.05,1.15,.3,B.zamrud,0,.15,0,8));const im=nyala(WARNA.dc,1),isi=mesh(new THREE.CylinderGeometry(.62,.62,1,28).translate(0,.5,0),im,0,.32,0,{cast:false});b.add(isi);b.add(mesh(new THREE.CylinderGeometry(.72,.72,4.4,32,1,true).translate(0,2.2,0),B.kaca,0,.3,0,{cast:false}));b.add(silinder(.76,.76,.16,B.emas,0,4.78,0,28));
+    return{M,t,isi,im,x,c:0,a:0,air:0}});
+  // Garis cahaya jalur di pelataran masjid AMANAH-DAYA dan AC
+  P.forEach((p,i)=>{const k=i?1:-1,xb=p.x+k*11.8;p.f=new Aliran(s,[[xb,.3,14.2],[xb,.3,11.4],[p.x+k*3,.3,11.4+.9],[p.x+k*3,.8,10]],{warna:i?WARNA.ac:WARNA.ac,n:16,r:.12,besar:.17,laju:5});if(i)p.fd=new Aliran(s,[[xb-.9,.3,14.2],[xb-.9,.3,12.6],[p.x+k*1.5,.3,13.3],[p.x+k*1.5,.8,10]],{warna:WARNA.dc,n:16,r:.12,besar:.17,laju:5})});
+  s.add(mesh(new THREE.ExtrudeGeometry(bintangBentuk(1.1),{depth:.3,bevelEnabled:false}),B.emas,0,2.6,16));s.add(silinder(.12,.2,2,B.emas,0,1,16.1,12));
+  r.lab=[r.tanda('AC konvensional',[-15.5,16.6,0],{kelas:'nostem'}),r.tanda('AMANAH-DAYA',[15.5,16.6,0],{kelas:'nostem'})];
+  const es=new THREE.Scene(),L2=langit();es.add(L2.m);const d=new THREE.Object3D();
+  const pasang=(e)=>{warnaLangit(e,W0);for(const q of[L,L2]){q.u.atas.value.copy(W0.atas);q.u.bawah.value.copy(W0.bawah);q.u.sinar.value.copy(W0.cahaya);q.u.arah.value.set(-.8,-.05,-.6).normalize();q.u.malam.value=halus(.02,-.25,e)}s.fog.color.copy(W0.bawah).multiplyScalar(.9)};pasang(-.13);s.environment=PM.fromScene(es,.02,1,1000).texture;s.environmentIntensity=.7;
+  let jl=-1,X=hasilD2(),J=[];const kap=()=>Math.max(1,Mesin.budget(1,1));
+  r.tulis=()=>{const h=D2.jam;X=hasilD2();J=X.map(x=>x?Mesin.worstTrace(x,D2.soc/100,D2.soh/100,1200).remaining:null);const cad=Math.max(0,Mesin.budget(D2.soc/100,D2.soh/100));r.sisa=i=>{const j=J[i];if(!j)return D2.g==='src'?0:cad/1140;const u=clamp((h-18)/.25,0,16),k=Math.min(15,Math.floor(u));return lerp(j[k],j[k+1],u-k)/1140};
+    $('#oMl').textContent=jamTeks(h);$('#oS2').textContent=D2.soc+'%';$('#oH2').textContent=D2.soh+'%';$$('[data-b]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===D2.g));$('#putarMalam').textContent=D2.putar?'Hentikan':'Jalankan malam ini';
+    $('#lajur').innerHTML=['AC konvensional','AMANAH-DAYA'].map((n,i)=>{const x=X[i];return`<div>${n}: ${x?`${x.p.events} paket, ${x.p.pumps} pompa, jalur ${x.r}, cadangan akhir ${id(x.margin)} Wh`:'tidak ada rencana'}<div class="rel">${Array.from({length:16},(_,k)=>{const s=x?x.p.S[k]:0;return`<i class="${!x?'gagal':s>100?'audio':s>12?'isi':'dasar'}${x&&x.p.M[k]?' pompa':''}"></i>`}).join('')}<u style="left:${(h-18)/4*100}%"></u></div></div>`}).join('');
+    const [a,b]=X,ea=a?a.p.events:0,eb=b?b.p.events:0,n={normal:[34,34],ac:[0,34],dc:[34,32],dua:[0,0],src:[0,0]}[D2.g];let t;
+    if(!a&&!b)t=D2.g==='src'?'<strong>Keduanya padam.</strong> Dua jalur tidak menolong jika baterainya sendiri hilang.':D2.g==='dua'?'<strong>Keduanya padam.</strong> Baterai berisi, tetapi tidak ada konverter yang bekerja.':'<strong>Cadangan terlalu rendah untuk keduanya.</strong> Lampu dasar pun tidak terjamin sampai akhir.';
+    else if(!a)t=`<strong>Energinya ada, jalannya yang putus.</strong> AMANAH-DAYA menyelesaikan ${eb} paket lewat jalur DC. Pompa berhenti di keduanya.`;
+    else if(!b)t='<strong>Kali ini AC konvensional lebih baik.</strong> Konsumsi modul membuat rencana DSRC tidak muat.';
+    else if(ea>eb)t=`<strong>Kali ini DSRC kalah.</strong> Konsumsi tambahannya membuat ${ea} paket turun menjadi ${eb}, lalu sisa energinya dipakai satu pompa.`;
+    else if(eb>ea)t=`<strong>DSRC menyelesaikan lebih banyak.</strong> ${eb} paket berbanding ${ea}.`;
+    else t=`<strong>Hasilnya setara: ${ea} paket di keduanya.</strong> ${D2.g==='dc'?'Keduanya memakai jalur AC, dan modul memakai sedikit energi tambahan.':'Jalur tambahan belum memberi manfaat layanan.'}`;
+    const e=$('#bTeks');e.classList.toggle('buruk',!b||ea>eb);e.innerHTML=`${t} Dari 54 konteks riset, dua paket selesai pada ${n[0]} dan ${n[1]}.`};r.tulis();
+  r.maju=dt=>{if(D2.putar){D2.jam+=dt*.2;if(D2.jam>=21.99){D2.jam=21.99;D2.putar=false}setNilai('malam',D2.jam)}
+    const h=D2.jam;if(Math.abs(h-jl)>.03){jl=h;pasang(lerp(-.03,-.3,clamp((h-18)/1.3)))}
+    const k0=Math.min(15,Math.max(0,Math.floor((h-18)/.25)));P.forEach((p,i)=>{const x=X[i],j=x&&x.r,Sw=x&&h<22?x.p.S[k0]:0,pk=Sw>12,on=!!x&&pk;p.f.hidup(!!x&&(j==='A'||x.p.M[k0]>0)&&h<22);p.f.maju(dt);if(p.fd){p.fd.hidup(!!x&&j==='D'&&h<22);p.fd.maju(dt)}
+      const sampai=(j==='A'?p.f:p.fd)?.sampai;p.c=redam(p.c,on&&sampai?1:x&&sampai?.2:0,4,dt);p.a=redam(p.a,Sw>100&&sampai?1:0,4,dt);p.M.atur(p.c,p.a,0,waktu);
+      const e=r.sisa(i);p.e=redam(p.e??e,e,6,dt);p.isi.scale.y=Math.max(.01,p.e*4.3*1.5);p.im.color.set(D2.g==='src'?WARNA.bata:WARNA.dc).multiplyScalar(.8);p.M.led.forEach(m=>m.color.set(D2.g==='src'?WARNA.bata:WARNA.dc).multiplyScalar(.9));
+      const pa=x&&h<22&&x.p.M[k0]>0&&p.f.sampai?1:0;p.air=redam(p.air,pa,3,dt);for(let k=0;k<90;k++){const u=(waktu*.7+k/90)%1,a=k*2.4;d.position.set(Math.cos(a)*u*1.9,2.2+u*3.2-u*u*4.6,Math.sin(a)*u*1.9);d.scale.setScalar(p.air>.05&&d.position.y>.9?p.air:0);d.updateMatrix();p.t.setMatrixAt(k,d.matrix)}p.t.instanceMatrix.needsUpdate=true;
+      r.lab[i].el.classList.toggle('mati',!x)})};
+  return r}};
+/* ───────── Kontrol ───────── */
+function warnaiGeser(e){e.style.setProperty('--p',((e.value-e.min)/(e.max-e.min)*100)+'%')}
+function setNilai(i,v){const e=document.getElementById(i);e.value=v;warnaiGeser(e);e.dispatchEvent(new Event('input'))}
+const geser=(i,f)=>{const e=document.getElementById(i);e.addEventListener('input',()=>{warnaiGeser(e);f(+e.value,e)});warnaiGeser(e);f(+e.value,e)};
+const tekan=(b,v)=>b.setAttribute('aria-pressed',v);
+let hariJalan=false;
+function pasangKontrol(){
+  geser('jam',(v,e)=>{ruangMasjid.jam=v;e.setAttribute('aria-valuetext','pukul '+jamTeks(v))});
+  const tuju=h=>{hariJalan=false;tekan($('#putarHari'),false);$('#putarHari').textContent='Jalankan satu hari';const a=ruangMasjid.jam;animasi(1.6,u=>setNilai('jam',lerp(a,h,u)),'jam')};
+  $$('[data-jam]').forEach(b=>b.onclick=()=>tuju(+b.dataset.jam));$('#jam').addEventListener('pointerdown',()=>{henti('jam');hariJalan=false;tekan($('#putarHari'),false);$('#putarHari').textContent='Jalankan satu hari'});
+  $('#putarHari').onclick=()=>{henti('jam');hariJalan=!hariJalan;tekan($('#putarHari'),hariJalan);$('#putarHari').textContent=hariJalan?'Hentikan waktu':'Jalankan satu hari'};
+  geser('iradiasi',v=>{F.ir=v;$('#oIr').textContent=id(v)+' W/m²'});geser('sudut',v=>{F.sudut=v;$('#oSd').textContent=Math.abs(v)+'° dari tegak lurus'});
+  geser('suhu',v=>{F.suhu=v;$('#oSh').textContent=v+' °C'});
+  $('#awan').onclick=e=>{F.awan=!F.awan;tekan(e.currentTarget,F.awan);e.currentTarget.textContent=F.awan?'Singkirkan awan':'Lewatkan awan'};
+  $('#pakaiMalam').onclick=e=>{F.pakai=!F.pakai;tekan(e.currentTarget,F.pakai)};
+  geser('bongkar',v=>{D3.buka=v/100;$('#oBk').textContent=v+'%'});$$('[data-dj]').forEach(b=>b.onclick=()=>{D3.jalur=b.dataset.dj;$$('[data-dj]').forEach(q=>tekan(q,q===b))});
+  $('#ujiAlat').onclick=()=>{D3.uji=3;pilihKomp('beban')};
+  $('#komponen').innerHTML=Object.entries(KOMP).map(([k,v])=>`<button class="btn" data-k="${k}">${v[1]}</button>`).join('');$$('[data-k]').forEach(b=>b.onclick=()=>pilihKomp(b.dataset.k));pilihKomp('selektor',false);
+  $$('[data-g]').forEach(b=>b.onclick=()=>{G.pindah=true;setelG(b.dataset.g)});$$('[data-pref]').forEach(b=>b.onclick=()=>{G.pref=b.dataset.pref;G.pindah=true;periksaJalur()});$('#pompaG').onclick=e=>{G.pompa=!G.pompa;tekan(e.currentTarget,G.pompa);tulisG()};tulisG();
+  geser('vs',v=>{U.vs=v;ruang.uji&&ruang.uji.tulis()});geser('beban',v=>{U.p=v;ruang.uji&&ruang.uji.tulis()});geser('r1',v=>{U.r[0]=v;ruang.uji&&ruang.uji.tulis()});geser('r2',v=>{U.r[1]=v;ruang.uji&&ruang.uji.tulis()});
+  const bebanKe=(v)=>{const a=U.p;animasi(1.4,u=>setNilai('beban',lerp(a,v,u)),'beban')};$('#tanpaBeban').onclick=()=>bebanKe(0);$('#kondisiNaskah').onclick=()=>{setNilai('vs',N.vs);setNilai('r1',N.r1);setNilai('r2',N.r2);bebanKe(N.uji)};$('#beban').addEventListener('pointerdown',()=>henti('beban'));
+  const sr=()=>ruang.serm&&ruang.serm.tulis&&ruang.serm.tulis();geser('soc',v=>{S.soc=v;sr()});geser('soh',v=>{S.soh=v;sr()});geser('pmax',v=>{S.p=v;sr()});$$('[data-sg]').forEach(b=>b.onclick=()=>{S.g=b.dataset.sg;sr()});
+  $$('[data-s]').forEach(b=>b.onclick=()=>{S[b.dataset.s]=!S[b.dataset.s];sr()});
+  // select() riset: dua paket layanan didahulukan, lalu pompa, lalu energi terkecil
+  $('#pilihPaket').onclick=()=>{const x=Mesin.select('DUAL',KODE[S.g],S.soc/100,S.soh/100,S.p);if(x){Object.assign(S,{e1:!!x.p.a,e2:!!x.p.b,p1:punyaP1(x.p),p2:punyaP2(x.p)});sr()}else{Object.assign(S,{e1:false,e2:false,p1:false,p2:false});sr();$('#sTeks').classList.add('buruk');$('#sTeks').innerHTML='<strong>Tidak ada rencana yang layak.</strong> Lampu dasar 12 W selama empat jam pun tidak muat pada batas terburuk. Isi baterai dulu.'}};
+  const bt=()=>ruang.banding&&ruang.banding.tulis&&ruang.banding.tulis();geser('malam',v=>{D2.jam=v;bt()});geser('soc2',v=>{D2.soc=v;bt()});geser('soh2',v=>{D2.soh=v;bt()});$('#contohKalah').onclick=()=>{D2.g='dc';setNilai('soc2',60);setNilai('soh2',85);setNilai('malam',21.2)};$('#malam').addEventListener('pointerdown',()=>{D2.putar=false;bt()});
+  $$('[data-b]').forEach(b=>b.onclick=()=>{D2.g=b.dataset.b;bt()});$('#putarMalam').onclick=()=>{D2.putar=!D2.putar;if(D2.putar&&D2.jam>=21.8)setNilai('malam',18);bt()};
+  $('#menuBtn').onclick=()=>{const b=$('#nav').classList.toggle('buka');$('#menuBtn').setAttribute('aria-expanded',b)};$$('#nav a').forEach(a=>a.addEventListener('click',()=>{$('#nav').classList.remove('buka');$('#menuBtn').setAttribute('aria-expanded',false)}));
+  $$('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{const t=document.getElementById(a.hash.slice(1));if(!t)return;e.preventDefault();gulirKe(t);history.replaceState(null,'',a.hash)}));
+}
+function pilihKomp(k,buka=true){D3.pilih=k;$$('[data-k]').forEach(b=>tekan(b,b.dataset.k===k));$('#kompTeks').innerHTML=`<strong>${KOMP[k][0]}.</strong> ${KOMP[k][2]}`;if(buka&&D3.buka<.3)setNilai('bongkar',60)}
+
+/* ───────── Animasi kecil dan gulir ───────── */
+const gerak=new Map();function animasi(l,f,k){gerak.set(k,{t:0,l,f})}function henti(k){gerak.delete(k)}
+function majuGerak(dt){for(const[k,g]of gerak){g.t+=dt;const u=clamp(g.t/g.l);g.f(halus(0,1,u));if(u>=1&&gerak.get(k)===g)gerak.delete(k)}}
+const posisi=el=>{const y=el.getBoundingClientRect().top+scrollY;return el.id==='bukti'?y:y+Math.max(0,el.offsetHeight-innerHeight)*(HP.matches&&tur.on?1:0)};
+function gulirKe(el){const a=scrollY,b=posisi(el);if(TENANG.matches){scrollTo(0,b);return}animasi(clamp(Math.abs(b-a)/innerHeight*.35,.7,1.7),u=>scrollTo(0,lerp(a,b,u)),'gulir')}
+for(const n of['wheel','touchstart'])addEventListener(n,()=>henti('gulir'),{passive:true});
+
+/* ───────── Tur 60 detik ───────── */
+const tur={on:false,jeda:false,t:0,i:-1};
+const TUR=[
+  [9,'masjid','Siang hari, panel surya di atap mengisi baterai. Saat malam tiba, lampu dan pengeras suara mengambil energi yang dititipkan itu.',()=>{hariJalan=false;setNilai('jam',9);r0('masjid',.5,1.4)},u=>{setNilai('jam',lerp(9,19.4,halus(.04,.86,u)));ruang.masjid.th2=lerp(.62,.15,u)}],
+  [7,'foton','Foton melepaskan elektron di silikon, lalu elektron mengalir ke baterai. Saat awan lewat, alirannya menipis.',()=>{setNilai('iradiasi',1000);setNilai('sudut',10);F.awan=false;F.isi=.55;setNilai('suhu',25)},u=>{F.awan=u>.55&&u<.95}],
+  [8,'perangkat','Di antara baterai dan layanan ada DSRC. Isinya sensor, beban uji, pengendali, dan selektor yang memilih satu jalur.',()=>{setNilai('bongkar',0);pilihKomp('selektor',false);r0('perangkat',-.75,1.1)},u=>{setNilai('bongkar',Math.round(halus(.08,.5,u)*100));ruang.perangkat.th2=lerp(-.75,.1,u);const k=['selektor','beban','otak'][Math.min(2,Math.floor(Math.max(0,u-.4)*5))];if(u>.4&&D3.pilih!==k)pilihKomp(k,false);if(u>.6&&u<.63)D3.uji=3}],
+  [10,'gangguan','Inverter putus. Sebelum paket berikutnya, modul menguji jalur DC dengan beban, memeriksa cadangan, lalu menyambungkannya. Pompa tetap berhenti.',()=>{G.pref='A';G.pompa=true;setelG('normal');G.aktif='A';G.cari=null;G.tahap=4;tulisG();tur.f=false},u=>{if(u>.2&&!tur.f){tur.f=true;G.pindah=true;setelG('ac')}}],
+  [7,'uji','Tanpa beban, dua jalur sama-sama menunjuk 24 volt. Pada 117,7 watt, jalur kedua jatuh ke 20,57 volt dan ditolak.',()=>{setNilai('vs',N.vs);setNilai('r1',N.r1);setNilai('r2',N.r2);setNilai('beban',0)},u=>setNilai('beban',N.uji*halus(.3,.62,u))],
+  [8,'serm','SERM menimbang cadangan. Ketika isi baterai turun, pompa dilepas lebih dulu supaya penerangan dan audio selesai.',()=>{S.g='normal';setNilai('soc',74);setNilai('soh',85);setNilai('pmax',1200);Object.assign(S,{e1:true,e2:true,p1:true,p2:true});ruang.serm.tulis();tur.f=false},u=>{setNilai('soc',Math.round(lerp(74,64,halus(.2,.5,u))));if(u>.68&&!tur.f){tur.f=true;$('#pilihPaket').click()}}],
+  [7,'banding','Gangguan yang sama pada dua masjid. Yang kiri gelap walau baterainya berisi, yang kanan tetap melayani.',()=>{D2.g='normal';D2.putar=false;setNilai('soc2',72);setNilai('soh2',85);setNilai('malam',18.8);tur.f=false},u=>{setNilai('malam',lerp(18.8,19.7,u));if(u>.32&&!tur.f){tur.f=true;D2.g='ac';ruang.banding.tulis()}}],
+  [4,'bukti','Saat jalur AC gagal, dua paket layanan selesai pada 34 dari 54 konteks model, dari semula 0. Purwarupanya belum diuji.',()=>pilihBukti('konteks','normal'),u=>{if(u>.3&&bukti.m!=='ac')pilihBukti('konteks','ac')}]
+];
+function r0(n,a,b){const r=ruang[n];r.th2=a;r.ph2=b;r.sentuh=waktu}
+$('#turRel').innerHTML=TUR.map(a=>`<span style="flex:${a[0]}"><i></i></span>`).join('');
+function mulaiTur(){tur.on=true;tur.jeda=false;tur.t=0;tur.i=-1;document.body.classList.add('tur');$('#tur').classList.add('buka');$('#turJeda').textContent='Jeda';$('#turBtn').textContent='Akhiri tur'}
+function akhiriTur(){if(!tur.on)return;tur.on=false;F.awan=false;tekan($('#awan'),false);$('#awan').textContent='Lewatkan awan';document.body.classList.remove('tur');$('#tur').classList.remove('buka');$('#turBtn').textContent='Putar tur 60 detik'}
+function jedaTur(b){tur.jeda=b;document.body.classList.toggle('tur',!b);$('#turJeda').textContent=b?'Lanjutkan':'Jeda'}
+$('#turBtn').onclick=()=>tur.on?akhiriTur():mulaiTur();$('#turUsai').onclick=akhiriTur;$('#turJeda').onclick=()=>jedaTur(!tur.jeda);
+for(const n of['wheel','touchmove'])addEventListener(n,()=>{if(tur.on&&!tur.jeda)jedaTur(true)},{passive:true});addEventListener('keydown',e=>{if(e.key==='Escape'){akhiriTur();$('#nav').classList.remove('buka')}});
+function majuTur(dt){if(!tur.on||tur.jeda)return;tur.t+=dt;let t=tur.t,i=0;while(i<TUR.length&&t>=TUR[i][0]){t-=TUR[i][0];i++}
+  if(i>=TUR.length){akhiriTur();return}const[l,n,teks,awal,f]=TUR[i];
+  if(i!==tur.i){tur.i=i;$('#turTeks').textContent=teks;awal();const el=document.getElementById(n),a=scrollY,b=posisi(el);animasi(1.15,u=>scrollTo(0,lerp(a,b,u)),'gulir')}
+  f(t/l);$$('#turRel i').forEach((e,k)=>e.style.transform=`scaleX(${k<i?1:k>i?0:t/l})`)}
+
+/* ───────── Putaran utama ───────── */
+const PEMBUAT=[ruangMasjid,ruangFoton,ruangAlat,ruangGangguan,ruangUji,ruangSerm,ruangBanding];
+let jeda=0,kini=null,akhir=0,fpsN=0,fpsT=0,turun=0;
+function pilihRuang(){const H=innerHeight;let a=0,p=0;const n=urutan.length,bk=$('#bukti').getBoundingClientRect().top;
+  for(let i=1;i<n;i++){const y=urutan[i].el.getBoundingClientRect().top;if(y<H){a=i-1;p=clamp((1-y/H-.12)/.76);if(p>=1){a=i;p=0}}}
+  return{a,p,tutup:bk<=0,bk}}
+function bingkaiMaju(dt){waktu+=dt;majuGerak(dt);majuTur(dt);if(hariJalan&&!tur.on)setNilai('jam',(ruangMasjid.jam+dt*.75)%24);
+  const q=pilihRuang();const ra=urutan[q.a],rb=q.p>0?urutan[q.a+1]:null;const nyata=q.p>.5?rb:ra;document.body.classList.toggle('dibukti',q.bk<60);
+  if(nyata!==kini||q.tutup!==jeda){kini=nyata;jeda=q.tutup;$$('#nav a').forEach(a=>{const on=a.hash==='#'+(q.bk<innerHeight*.5?'bukti':nyata.nama);on?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current')})}
+  for(const r of urutan)if(r!==ra&&r!==rb)r.aturLabel(0);if(q.tutup){ra.aturLabel(0);return false}
+  for(const r of[ra,rb])if(r){r.maju(dt);r.kamera(dt)}
+  ra.aturLabel(rb?clamp(1-q.p*4):clamp((q.bk/innerHeight-.55)*4));if(rb)rb.aturLabel(clamp(q.p*4-3));
+  lewat.ra=ra;lewat.rb=rb;lewat.m.uniforms.p.value=q.p;komposer.render(dt);return true}
+function putaran(t){requestAnimationFrame(putaran);const dt=Math.min(.05,(t-akhir)/1000||0),asli=t-akhir;akhir=t;const g=bingkaiMaju(dt);
+  // Turunkan resolusi jika perangkat tersendat, supaya animasi tetap lancar
+  if(g&&asli<400){fpsN++;fpsT+=asli;if(fpsN>=70){const m=fpsT/fpsN;if(m>27&&pr>.7&&turun<5){pr=Math.max(.7,pr*.82);turun++;ukur()}fpsN=fpsT=0}}}
+const napas=()=>new Promise(r=>setTimeout(r,0));
+(async()=>{try{
+  try{await Promise.race([Promise.all(['600 40px "El Messiri"','500 30px "Readex Pro"'].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,2500))])}catch(e){}
+  for(let i=0;i<PEMBUAT.length;i++){$('#muatTeks').textContent=['Mendirikan masjid','Menyalakan sel surya','Merakit modul DSRC','Memasang jalur listrik','Menata meja uji','Menyeimbangkan timbangan','Mendirikan dua masjid'][i];await napas();PEMBUAT[i].buat()}
+  pasangKontrol();ukur();
+  addEventListener('resize',ukur);new ResizeObserver(()=>{for(const r of urutan)r.tata()}).observe($('main'));
+  bingkaiMaju(.016);$('#muat').classList.add('usai');requestAnimationFrame(putaran);
+  if(location.hash){const t=document.getElementById(location.hash.slice(1));if(t)scrollTo(0,posisi(t))}
+}catch(e){console.error(e);gagalMuat('Adegan 3D gagal disiapkan. Muat ulang halaman, atau baca isinya tanpa 3D.')}})();
+</script>
+</body>
+</html>
